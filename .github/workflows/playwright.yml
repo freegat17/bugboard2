@@ -8,7 +8,7 @@ on:
         default: ''
       grep:
         description: 'Tag or title filter. Empty runs all.'
-        default: '@smoke'
+        default: ''
   push:
     branches: [main]
   pull_request:
