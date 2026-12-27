@@ -1,0 +1,44 @@
+name: QA Playwright
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: 'Playwright project, for example api-users. Empty runs all.'
+        default: ''
+      grep:
+        description: 'Tag or title filter. Empty runs all.'
+        default: '@smoke'
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Addresses are not secrets: write them here, so a new repository runs without any setting.
+      BASE_URL: https://bugboard.xyz
+      INPUT_PROJECT: ${{ inputs.project }}
+      INPUT_GREP: ${{ inputs.grep }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          args=()
+          [ -n "$INPUT_PROJECT" ] && args+=(--project="$INPUT_PROJECT")
+          [ -n "$INPUT_GREP" ] && args+=(--grep "$INPUT_GREP")
+          npx playwright test "${args[@]}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 14

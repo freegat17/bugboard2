@@ -1,0 +1,29 @@
+{
+  "name": "bugboard2",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright tests for BugBoard",
+  "scripts": {
+    "test": "playwright test",
+    "test:api": "playwright test --project=api-*",
+    "test:unit": "playwright test --project=unit",
+    "test:smoke": "playwright test --grep @smoke",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "types:api": "node scripts/generate-api-types.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "ajv": "^8.21.0",
+    "ajv-formats": "^3.0.1",
+    "dotenv": "^17.4.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-playwright": "^2.12.3",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "yaml": "^2.9.1"
+  }
+}

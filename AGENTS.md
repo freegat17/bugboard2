@@ -1,0 +1,83 @@
+# QA project: BugBoard2
+
+## Setup
+- Run commands and Claude Code from this folder.
+- Talk to the user in Ukrainian, in plain words: they are not a programmer.
+- Tests: API and browser. Domains live in `tests/api/<domain>/`; a new folder is a new project.
+  First domain planned: `auth`.
+- Tags: from `src/config/tags.ts` only (`tag: [Tag.smoke, Tag.auth]`). Regression is every test,
+  so there is no regression tag.
+- API description: `OPENAPI_SOURCE`, regenerate types and schemas with `npm run types:api`.
+- Login: `POST /auth/login` returns a token, sent as `Authorization: Bearer <token>`. Roles: `admin`
+  (registers itself through `POST /auth/register`), `tester` (created by `admin` through
+  `POST /users`). State in `.auth/`, reused between runs.
+- Environment: public practice app, https://bugboard.xyz, for the API and the web app. Tests change
+  only data in their own workspace; names carry the `qa-pw` prefix (`unique()`).
+- CI: GitHub Actions; manual button, push to `main`, pull request. No secrets. `.auth/` is not kept
+  in CI, so each run that includes setup registers a new workspace.
+- Secrets live in `.env` only. There are none now.
+- Browser: Chromium only, no browser test yet. `e2e-writer` adds the project with the first one.
+
+## Project profile
+- Product: practice bug tracker. Each registration gets a private workspace with a demo project; data
+  is not shared between workspaces. (description)
+- Errors: schema `Error`: `code` (stable, for example `NOT_FOUND`), `message`, optional `details[]` with
+  `path` and `message`. Assert `code`. (description, real response)
+- Statuses in use: 401 no or bad token; 403 role not allowed; 404 not found; 409 conflict or a forbidden
+  status move; 422 invalid input; 202 report started; 204 deleted. (description)
+- Ids and lists: integer ids. `GET /tickets` returns `{ items, total, limit, offset }`, limit 1–100,
+  default 20; the other lists are plain arrays. (description)
+- Limits: login is limited per email and minute, then 429 with `Retry-After`. (description)
+- Do not call from tests:
+  - `POST /workspace/reset` with the shared admin: it deletes everything in the workspace, the shared
+    tester included. (description)
+  - `POST /auth/logout` with a saved role token: it invalidates the session other tests use. Log in with
+    a throwaway account for that test. (description)
+  - `DELETE /users/{id}` for the shared tester. (description)
+- Project `key` must match `^[A-Z]{2,6}$` and is unique in the workspace, so `unique()` cannot build it.
+  (description)
+- Business rules worth a test (description):
+  - Status moves: open → in_progress; in_progress → open or resolved; resolved → in_progress or closed;
+    closed → open. Any other move answers 409. Only an admin can close.
+  - A tester edits and deletes only tickets they reported.
+  - Data of one workspace is not visible from another.
+- Open questions: the login limit value; whether registration is limited; how to delete a workspace.
+
+## Test conventions
+- `tests/` holds specs only. Clients in `src/api/`, fixtures in `src/fixtures/<domain>.fixture.ts`
+  (merged in `index.ts`), pure functions with unit tests in `src/utils/`, input data in `test-data/`.
+- Import `test`, `expect`, `Schemas`, `Body`, `unique`, `clientFor` from `@/fixtures`; `Tag` from
+  `@/config/tags`. No relative path into `src/`.
+- Clients: `api` (no token), `adminApi`, `testerApi`.
+- Data a test needs before it starts comes from a fixture that creates and deletes it.
+- A domain whose tests use only `api` goes into `noLogin` in `playwright.config.ts`.
+- To reset logins delete the whole `.auth/` folder, not one file: otherwise admin and tester may end up
+  in different workspaces.
+- Order of checks: status, schema, values.
+- Before saying "done": `npm run typecheck`, `npm run lint`, the new tests green, each new test
+  shown to fail once.
+- Shape of a test (`ticket` is an example of a fixture a domain adds; it does not exist yet):
+
+```ts
+import { Tag } from '@/config/tags';
+import { expect, type Schemas, test } from '@/fixtures';
+
+test('200: returns the ticket in the documented shape', { tag: [Tag.smoke] }, async ({ adminApi, ticket }) => {
+  const response = await adminApi.send('GET', `/tickets/${ticket.id}`);
+
+  expect(response.status()).toBe(200);
+  const body: Schemas['Ticket'] = await response.json();
+  expect(body).toMatchSchema('Ticket');
+  expect(body.id).toBe(ticket.id);
+});
+```
+
+## Skills
+| Job | Skill |
+|---|---|
+| Tests for one API endpoint | `api-contract-writer` |
+| A browser test for one scenario, with its page objects | `e2e-writer` |
+| Review API tests before a pull request | `api-contract-reviewer` |
+| Review browser tests, prove they can fail (mutation check) | `pw-test-review` |
+| A red run: what broke and whose fault it is | `pw-failure-triage` |
+| A test plan for a feature before it is built | `qa-shift-left` |
