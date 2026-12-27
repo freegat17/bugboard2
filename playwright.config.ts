@@ -18,7 +18,7 @@ const apiDomains = fs
   .map((entry) => entry.name);
 // Folders whose tests need no login: they must stay green when an account is missing.
 // A domain whose tests use only `api` (no token) goes here too, so a failed login does not stop it.
-const noLogin = new Set(['health']);
+const noLogin = new Set(['health', 'auth']);
 const utilsDir = path.join(__dirname, 'src/utils');
 
 export default defineConfig({

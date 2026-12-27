@@ -23,6 +23,12 @@
   is not shared between workspaces. (description)
 - Errors: schema `Error`: `code` (stable, for example `NOT_FOUND`), `message`, optional `details[]` with
   `path` and `message`. Assert `code`. (description, real response)
+- Error codes: 422 invalid body is `VALIDATION_ERROR`, with `details[].path` like `/password`; 401 wrong
+  email or password is `UNAUTHORIZED`; 409 email already registered, in any letter case, is `EMAIL_TAKEN`.
+  (real response, confirmed by the user)
+- Length messages in `details[].message`: `must NOT have more than 100 characters` (password),
+  `must NOT have more than 200 characters` (email). (real response, confirmed by the user)
+- Each run of `tests/api/auth/` leaves 8 workspaces: there is no known way to delete one.
 - Statuses in use: 401 no or bad token; 403 role not allowed; 404 not found; 409 conflict or a forbidden
   status move; 422 invalid input; 202 report started; 204 deleted. (description)
 - Ids and lists: integer ids. `GET /tickets` returns `{ items, total, limit, offset }`, limit 1–100,
@@ -48,6 +54,7 @@
   (merged in `index.ts`), pure functions with unit tests in `src/utils/`, input data in `test-data/`.
 - Import `test`, `expect`, `Schemas`, `Body`, `unique`, `clientFor` from `@/fixtures`; `Tag` from
   `@/config/tags`. No relative path into `src/`.
+- Registration bodies: `registration({ ...fields })` from `@test-data/registration`.
 - Clients: `api` (no token), `adminApi`, `testerApi`.
 - Data a test needs before it starts comes from a fixture that creates and deletes it.
 - A domain whose tests use only `api` goes into `noLogin` in `playwright.config.ts`.
