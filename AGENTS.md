@@ -13,8 +13,9 @@
   `POST /users`). State in `.auth/`, reused between runs.
 - Environment: public practice app, https://bugboard.xyz, for the API and the web app. Tests change
   only data in their own workspace; names carry the `qa-pw` prefix (`unique()`).
-- CI: GitHub Actions; manual button, push to `main`, pull request. No secrets. `.auth/` is not kept
-  in CI, so each run that includes setup registers a new workspace.
+- CI: GitHub Actions; manual button, push to any branch, pull request into `main`. Two jobs: `api`
+  (API and unit tests) and `e2e` (browser tests). No secrets. `.auth/` is not kept in CI, so each run
+  that includes setup registers a new workspace.
 - Secrets live in `.env` only. There are none now.
 - Browser: Chromium only, project `e2e`; tests take `app` (a visitor) from `@/fixtures`. The web app keeps its session in
   `localStorage['bugboard.session']` as `{ token, user }`, the same fields `POST /auth/register` returns; no cookies.

@@ -10,18 +10,48 @@ on:
         description: 'Tag or title filter. Empty runs all.'
         default: ''
   push:
-    branches: [main]
   pull_request:
+    branches: [main]
+
+env:
+  # Addresses are not secrets: write them here, so a new repository runs without any setting.
+  BASE_URL: https://bugboard.xyz
+  INPUT_PROJECT: ${{ inputs.project }}
+  INPUT_GREP: ${{ inputs.grep }}
 
 jobs:
-  test:
+  api:
+    # A manual run with a project name starts only the job that has this project.
+    if: ${{ inputs.project == '' || startsWith(inputs.project, 'api-') || inputs.project == 'unit' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      # Addresses are not secrets: write them here, so a new repository runs without any setting.
-      BASE_URL: https://bugboard.xyz
-      INPUT_PROJECT: ${{ inputs.project }}
-      INPUT_GREP: ${{ inputs.grep }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: |
+          if [ -n "$INPUT_PROJECT" ]; then
+            args=(--project="$INPUT_PROJECT")
+          else
+            args=(--project='api-*' --project=unit)
+          fi
+          [ -n "$INPUT_GREP" ] && args+=(--grep "$INPUT_GREP" --pass-with-no-tests)
+          npx playwright test "${args[@]}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: playwright-report-api
+          path: playwright-report
+          retention-days: 14
+
+  e2e:
+    if: ${{ inputs.project == '' || inputs.project == 'e2e' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -32,13 +62,12 @@ jobs:
       - run: npm run lint
       - run: npx playwright install --with-deps chromium
       - run: |
-          args=()
-          [ -n "$INPUT_PROJECT" ] && args+=(--project="$INPUT_PROJECT")
-          [ -n "$INPUT_GREP" ] && args+=(--grep "$INPUT_GREP")
+          args=(--project=e2e)
+          [ -n "$INPUT_GREP" ] && args+=(--grep "$INPUT_GREP" --pass-with-no-tests)
           npx playwright test "${args[@]}"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: playwright-report
+          name: playwright-report-e2e
           path: playwright-report
           retention-days: 14
