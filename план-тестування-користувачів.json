@@ -1,0 +1,1075 @@
+{
+  "ref": "GET /users, POST /users, DELETE /users/{id}",
+  "source_mode": "pasted_text",
+  "input_type": "Task",
+  "analyzed_at": "2026-12-28T17:30:00Z",
+  "scope": "all variants",
+  "feature_framing": {
+    "what_changes": "Змін у продукті немає: покриваємо тестами наявні запити.",
+    "expected_behavior": "Адмін керує користувачами свого простору; тестувальник лише бачить список.",
+    "affected_profiles": [
+      "guest",
+      "admin",
+      "tester"
+    ],
+    "dependencies": [
+      "POST /auth/register",
+      "POST /auth/login",
+      "GET /me",
+      "POST /tickets",
+      "POST /tickets/{id}/comments"
+    ]
+  },
+  "testing_types": {
+    "selected": [
+      "functional",
+      "contract",
+      "security (access)"
+    ],
+    "visibility": [
+      "black-box"
+    ],
+    "excluded": [
+      {
+        "type": "e2e",
+        "reason": "Усе перевіряється на рівні API."
+      },
+      {
+        "type": "performance",
+        "reason": "Не в межах задачі."
+      }
+    ]
+  },
+  "techniques": [
+    {
+      "technique": "equivalence-partitioning",
+      "slice": "ролі, чужий і свій простір, email, поля тіла"
+    },
+    {
+      "technique": "boundary-value-analysis",
+      "slice": "пароль 7/8/100/101, ім’я 0/1/80/81, email 200/201, id 0/1"
+    },
+    {
+      "technique": "decision-table",
+      "slice": "хто викликає (гість, тестувальник, адмін) і що відповідає"
+    },
+    {
+      "technique": "state-transition",
+      "slice": "користувач існує → видалений → email знову вільний"
+    },
+    {
+      "technique": "use-case",
+      "slice": "створити, побачити в списку, увійти"
+    },
+    {
+      "technique": "error-guessing",
+      "slice": "зайві поля, регістр email, зламаний JSON"
+    }
+  ],
+  "normalized_acs": [
+    {
+      "id": "AC-1",
+      "text": "GET /users віддає і адміну, і тестувальнику список користувачів простору з полями id, email, name, role, createdAt",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-2",
+      "text": "Користувачів чужого простору в списку немає",
+      "source": "опис продукту + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-3",
+      "text": "GET /users без дійсного токена: 401 UNAUTHORIZED",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-4",
+      "text": "Адмін створює користувача: 201, роль за замовчуванням tester, новий користувач є в списку й може увійти",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-5",
+      "text": "POST /users із правильним тілом: без токена 401, тестувальнику 403, користувач не створюється",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-6",
+      "text": "Email унікальний у всьому сервісі, у будь-якому регістрі: 409 EMAIL_TAKEN",
+      "source": "проба; 409 є в описі API",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-7",
+      "text": "Неправильне тіло POST /users: 422 VALIDATION_ERROR; пароль 8–100, ім’я 1–80, email до 200 символів",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-8",
+      "text": "Адмін видаляє користувача: 204, його немає в списку, увійти він не може",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-9",
+      "text": "DELETE /users/{id} відмовляє: 401, 403, 404, 422; нікого не видалено",
+      "source": "опис API (401, 403, 404) + проба (422)",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-10",
+      "text": "Адмін не може видалити себе: 409 CANNOT_DELETE_SELF",
+      "source": "проба; 409 є в описі API без пояснення",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-11",
+      "text": "Після видалення користувача його квитки й коментарі лишаються, а посилання на нього стають порожніми (null)",
+      "source": "лише проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    }
+  ],
+  "ambiguities": [],
+  "assumptions": [
+    "Унікальність email між різними просторами задумана.",
+    "Коди CANNOT_DELETE_SELF і FORBIDDEN задумані (підтверджено лише пробою)."
+  ],
+  "open_questions": [],
+  "risks": [
+    {
+      "description": "Видно або можна видалити користувачів чужого простору.",
+      "category": "auth",
+      "likelihood": "low",
+      "impact": "high"
+    },
+    {
+      "description": "Тестувальник створює чи видаляє користувачів.",
+      "category": "auth",
+      "likelihood": "low",
+      "impact": "high"
+    },
+    {
+      "description": "Пароль у відповіді.",
+      "category": "auth",
+      "likelihood": "low",
+      "impact": "high"
+    },
+    {
+      "description": "Видалення користувача знищує його квитки й коментарі.",
+      "category": "data-loss",
+      "likelihood": "low",
+      "impact": "high"
+    }
+  ],
+  "scenario_matrix": [
+    {
+      "id": "G-01",
+      "covers_ac": [
+        "AC-1"
+      ],
+      "scenario": "Адмін бере список після створення тимчасового тестувальника",
+      "type": "positive",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/get-users.spec.ts",
+      "expected_evidence": "200; масив, кожен запис за схемою User і рівно з п’ятьма полями; є адмін і тестувальник із правильними даними"
+    },
+    {
+      "id": "G-02",
+      "covers_ac": [
+        "AC-1"
+      ],
+      "scenario": "Тестувальник бере список",
+      "type": "positive",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/get-users.spec.ts",
+      "expected_evidence": "200; ті самі записи адміна й тестувальника, рівно п’ять полів"
+    },
+    {
+      "id": "G-03",
+      "covers_ac": [
+        "AC-2"
+      ],
+      "scenario": "Два простори: спільний і новий. Кожен адмін бере свій список",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/get-users.spec.ts",
+      "expected_evidence": "У кожному списку немає email з чужого простору"
+    },
+    {
+      "id": "G-04",
+      "covers_ac": [
+        "AC-3"
+      ],
+      "scenario": "Без токена",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/get-users.spec.ts",
+      "expected_evidence": "401, code UNAUTHORIZED"
+    },
+    {
+      "id": "G-05",
+      "covers_ac": [
+        "AC-3"
+      ],
+      "scenario": "З вигаданим токеном",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/get-users.spec.ts",
+      "expected_evidence": "401, code UNAUTHORIZED"
+    },
+    {
+      "id": "P-01",
+      "covers_ac": [
+        "AC-4"
+      ],
+      "scenario": "Адмін створює користувача без поля role, далі список і вхід",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "201, схема User, рівно п’ять полів (без пароля), role = tester, email і name як надіслані; є в GET /users; вхід 200"
+    },
+    {
+      "id": "P-02",
+      "covers_ac": [
+        "AC-4"
+      ],
+      "scenario": "Створити користувача з role = admin і від його імені створити ще одного",
+      "type": "positive",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "201, role = admin; другий запит теж 201"
+    },
+    {
+      "id": "P-03",
+      "covers_ac": [
+        "AC-4"
+      ],
+      "scenario": "Email великими літерами",
+      "type": "edge",
+      "level": "api",
+      "technique": "error-guessing",
+      "priority": "could",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "201; email у відповіді малими літерами; вхід працює"
+    },
+    {
+      "id": "P-04",
+      "covers_ac": [
+        "AC-5"
+      ],
+      "scenario": "Правильне тіло без токена",
+      "type": "negative",
+      "level": "api",
+      "technique": "decision-table",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "401 UNAUTHORIZED; вхід із цими даними 401"
+    },
+    {
+      "id": "P-05",
+      "covers_ac": [
+        "AC-5"
+      ],
+      "scenario": "Тестувальник із правильним тілом",
+      "type": "negative",
+      "level": "api",
+      "technique": "decision-table",
+      "priority": "must",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "403 FORBIDDEN; вхід із цими даними 401"
+    },
+    {
+      "id": "P-06",
+      "covers_ac": [
+        "AC-6"
+      ],
+      "scenario": "Email наявного користувача цього простору: так само і ВЕЛИКИМИ літерами",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "409 EMAIL_TAKEN в обох випадках"
+    },
+    {
+      "id": "P-07",
+      "covers_ac": [
+        "AC-6"
+      ],
+      "scenario": "Email користувача з іншого простору",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "409 EMAIL_TAKEN"
+    },
+    {
+      "id": "P-08",
+      "covers_ac": [
+        "AC-7"
+      ],
+      "scenario": "Пароль 8 і 100 символів",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "201"
+    },
+    {
+      "id": "P-09",
+      "covers_ac": [
+        "AC-7"
+      ],
+      "scenario": "Пароль 7 і 101 символ",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "422; details[0].path = /password"
+    },
+    {
+      "id": "P-10",
+      "covers_ac": [
+        "AC-7"
+      ],
+      "scenario": "Ім’я 1 і 80 символів",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "201"
+    },
+    {
+      "id": "P-11",
+      "covers_ac": [
+        "AC-7"
+      ],
+      "scenario": "Ім’я 0 і 81 символ",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "422; details[0].path = /name"
+    },
+    {
+      "id": "P-12",
+      "covers_ac": [
+        "AC-7"
+      ],
+      "scenario": "Email 200 і 201 символ",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "200 символів: 201; 201 символ: 422, path = /email"
+    },
+    {
+      "id": "P-13",
+      "covers_ac": [
+        "AC-7"
+      ],
+      "scenario": "Немає email; немає password; немає name",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "422; path = назва поля без скісної риски"
+    },
+    {
+      "id": "P-14",
+      "covers_ac": [
+        "AC-7"
+      ],
+      "scenario": "Email неправильного вигляду",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "422; path = /email"
+    },
+    {
+      "id": "P-15",
+      "covers_ac": [
+        "AC-7"
+      ],
+      "scenario": "role = owner",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "422; path = /role"
+    },
+    {
+      "id": "P-16",
+      "covers_ac": [
+        "AC-7"
+      ],
+      "scenario": "Зайве поле id",
+      "type": "negative",
+      "level": "api",
+      "technique": "error-guessing",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "422; path = id"
+    },
+    {
+      "id": "P-17",
+      "covers_ac": [
+        "AC-7"
+      ],
+      "scenario": "Зламаний JSON",
+      "type": "negative",
+      "level": "api",
+      "technique": "error-guessing",
+      "priority": "could",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "400 BAD_REQUEST (в описі API цього немає)"
+    },
+    {
+      "id": "P-18",
+      "covers_ac": [
+        "AC-7"
+      ],
+      "scenario": "name і password надіслані числами (12345 і 12345678), далі вхід із паролем-текстом; name = true, false, [\"abc\"]",
+      "type": "edge",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "201; name = \"12345\", \"true\", \"false\", \"abc\"; вхід 200"
+    },
+    {
+      "id": "P-19",
+      "covers_ac": [
+        "AC-5"
+      ],
+      "scenario": "Порожнє тіло {} без токена і від тестувальника",
+      "type": "negative",
+      "level": "api",
+      "technique": "decision-table",
+      "priority": "should",
+      "profiles": [
+        "guest",
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "422 VALIDATION_ERROR (поточна поведінка; це баг, після виправлення очікувати 401 і 403)"
+    },
+    {
+      "id": "P-20",
+      "covers_ac": [
+        "AC-7"
+      ],
+      "scenario": "null замість email, password, name, role (по одному)",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "422 VALIDATION_ERROR; path = /email, /password, /name, /role"
+    },
+    {
+      "id": "P-21",
+      "covers_ac": [
+        "AC-7"
+      ],
+      "scenario": "Неправильні значення: об’єкт {\"a\":1} замість кожного з чотирьох полів; email = 12345 або \"\"; password = true або \"\"; role = \"\", \"Admin\", 1, true",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/post-users.spec.ts",
+      "expected_evidence": "422 VALIDATION_ERROR; path = назва поля зі скісною рискою"
+    },
+    {
+      "id": "D-01",
+      "covers_ac": [
+        "AC-8"
+      ],
+      "scenario": "Видалити тимчасового тестувальника, далі список і вхід",
+      "type": "positive",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/delete-user.spec.ts",
+      "expected_evidence": "204 з порожнім тілом; у GET /users його немає; вхід 401"
+    },
+    {
+      "id": "D-02",
+      "covers_ac": [
+        "AC-8"
+      ],
+      "scenario": "Створити користувача з email видаленого",
+      "type": "edge",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "could",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/delete-user.spec.ts",
+      "expected_evidence": "201, новий id"
+    },
+    {
+      "id": "D-03",
+      "covers_ac": [
+        "AC-9"
+      ],
+      "scenario": "Без токена",
+      "type": "negative",
+      "level": "api",
+      "technique": "decision-table",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/delete-user.spec.ts",
+      "expected_evidence": "401 UNAUTHORIZED; користувач лишився в списку"
+    },
+    {
+      "id": "D-04",
+      "covers_ac": [
+        "AC-9"
+      ],
+      "scenario": "Тимчасовий тестувальник (вхід через clientWith) видаляє іншого тимчасового користувача і себе",
+      "type": "negative",
+      "level": "api",
+      "technique": "decision-table",
+      "priority": "must",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/delete-user.spec.ts",
+      "expected_evidence": "403 FORBIDDEN обидва рази; обидва лишилися в списку"
+    },
+    {
+      "id": "D-05",
+      "covers_ac": [
+        "AC-9"
+      ],
+      "scenario": "Неіснуючий id; повторне видалення",
+      "type": "negative",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/delete-user.spec.ts",
+      "expected_evidence": "404 NOT_FOUND"
+    },
+    {
+      "id": "D-06",
+      "covers_ac": [
+        "AC-9"
+      ],
+      "scenario": "id користувача з чужого простору",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/delete-user.spec.ts",
+      "expected_evidence": "404 NOT_FOUND; той користувач і далі входить"
+    },
+    {
+      "id": "D-07",
+      "covers_ac": [
+        "AC-9"
+      ],
+      "scenario": "id = 0, -1, abc, 1.5 з токеном адміна; id = 0 та id = 1 без токена",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "should",
+      "profiles": [
+        "guest",
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/delete-user.spec.ts",
+      "expected_evidence": "З токеном: 422 VALIDATION_ERROR, path = /id. Без токена: 0 дає 422, 1 дає 401 (422 в описі API немає)"
+    },
+    {
+      "id": "D-08",
+      "covers_ac": [
+        "AC-10"
+      ],
+      "scenario": "Власний простір: єдиний адмін видаляє себе; потім те саме, коли адмінів двоє",
+      "type": "negative",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/delete-user.spec.ts",
+      "expected_evidence": "409 CANNOT_DELETE_SELF; обліковий запис лишився, токен діє"
+    },
+    {
+      "id": "D-09",
+      "covers_ac": [
+        "AC-8"
+      ],
+      "scenario": "Власний простір: другий адмін видаляє того, хто реєстрував простір",
+      "type": "positive",
+      "level": "api",
+      "technique": "decision-table",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/delete-user.spec.ts",
+      "expected_evidence": "204; токен видаленого дає 401"
+    },
+    {
+      "id": "D-10",
+      "covers_ac": [
+        "AC-11"
+      ],
+      "scenario": "Власний простір: тестувальник створює квиток (він же виконавець) і коментар; адмін видаляє тестувальника",
+      "type": "positive",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "must",
+      "profiles": [
+        "admin",
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API; браузер нічого не додає.",
+      "destination": "tests/api/users/delete-user.spec.ts",
+      "expected_evidence": "204; квиток і коментар є; reporterId, assigneeId, authorId = null"
+    }
+  ],
+  "coverage_ladder": [
+    {
+      "ac_id": "AC-1",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Код продукту в репозиторії відсутній."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/users/get-users.spec.ts"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-2",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Код продукту в репозиторії відсутній."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/users/get-users.spec.ts"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-3",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Код продукту в репозиторії відсутній."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/users/get-users.spec.ts"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-4",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Код продукту в репозиторії відсутній."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/users/post-users.spec.ts, tests/api/auth/login-success.spec.ts:27-35"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-5",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Код продукту в репозиторії відсутній."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/users/post-users.spec.ts"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-6",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Код продукту в репозиторії відсутній."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/users/post-users.spec.ts"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-7",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Код продукту в репозиторії відсутній."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/users/post-users.spec.ts"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-8",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Код продукту в репозиторії відсутній."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/users/delete-user.spec.ts, tests/api/users/get-me.spec.ts:66-87"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-9",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Код продукту в репозиторії відсутній."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/users/delete-user.spec.ts"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-10",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Код продукту в репозиторії відсутній."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/users/delete-user.spec.ts"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-11",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Код продукту в репозиторії відсутній."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/users/delete-user.spec.ts"
+        }
+      ]
+    }
+  ],
+  "test_budget": {
+    "qa_owned": {
+      "api": 36,
+      "e2e_live": 0
+    },
+    "delegated": {
+      "unit": 0,
+      "component": 0,
+      "mocked_e2e": 0
+    },
+    "e2e_live_limit": 2,
+    "within_limits": true,
+    "challenges_run": 0,
+    "demoted": []
+  },
+  "coverage_summary": {
+    "ac_total": 11,
+    "ac_covered": 11,
+    "ac_uncovered": [],
+    "all_acs_have_must_test": true
+  },
+  "verdict": "ready_to_implement",
+  "verdict_rationale": "Очікування перевірені пробами й тестами; відкритих питань немає."
+}
