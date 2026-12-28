@@ -6,9 +6,10 @@
 import { expect as baseExpect, mergeTests } from '@playwright/test';
 import { toMatchArrayOf, toMatchSchema } from '../matchers/to-match-schema';
 import { test as apiTest } from './api.fixture';
+import { test as appTest } from './app.fixture';
 import { test as authTest } from './auth.fixture';
 
-export const test = mergeTests(apiTest, authTest);
+export const test = mergeTests(apiTest, appTest, authTest);
 
 export const expect = baseExpect.extend({ toMatchSchema, toMatchArrayOf });
 
