@@ -35,7 +35,7 @@
 - `POST /auth/login` accepts the password sent as a number; this is intended. (confirmed by the user)
 - Length messages in `details[].message`: `must NOT have more than 100 characters` (password),
   `must NOT have more than 200 characters` (email). (real response, confirmed by the user)
-- Each run of `tests/api/auth/` leaves 15 workspaces: there is no known way to delete one.
+- Each run of `tests/api/auth/` leaves 20 workspaces: there is no known way to delete one.
 - Statuses in use: 401 no or bad token; 403 role not allowed; 404 not found; 409 conflict or a forbidden
   status move; 422 invalid input; 202 report started; 204 deleted. (description)
 - Ids and lists: integer ids. `GET /tickets` returns `{ items, total, limit, offset }`, limit 1–100,
