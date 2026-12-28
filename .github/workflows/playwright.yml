@@ -20,9 +20,27 @@ env:
   INPUT_GREP: ${{ inputs.grep }}
 
 jobs:
+  # Looks at the changed files: a push or pull request starts only the jobs its changes can affect.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.diff.outputs.api }}
+      e2e: ${{ steps.diff.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: node scripts/ci-changes.mjs >> "$GITHUB_OUTPUT"
+
   api:
+    needs: changes
     # A manual run with a project name starts only the job that has this project.
-    if: ${{ inputs.project == '' || startsWith(inputs.project, 'api-') || inputs.project == 'unit' }}
+    if: ${{ needs.changes.outputs.api == 'true' && (inputs.project == '' || startsWith(inputs.project, 'api-') || inputs.project == 'unit') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -49,7 +67,8 @@ jobs:
           retention-days: 14
 
   e2e:
-    if: ${{ inputs.project == '' || inputs.project == 'e2e' }}
+    needs: changes
+    if: ${{ needs.changes.outputs.e2e == 'true' && (inputs.project == '' || inputs.project == 'e2e') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
