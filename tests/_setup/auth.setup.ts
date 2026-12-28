@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 import { BaseClient } from '@/api/base-client';
 import { type AuthState, authFile, expect, type Role, readAuthState, test as setup, unique } from '@/fixtures';
+import { newTester } from '@test-data/user';
 
 // ---- Adapt this block to the API description. Nothing below it is project-specific. ----
 const LOGIN_PATH = '/auth/login';
@@ -88,7 +89,7 @@ setup('tester: created by admin', async ({ request }) => {
     request,
     'tester',
     (admin, email, password) =>
-      admin.send('POST', '/users', { data: { email, password, name: 'QA tester (autotests)', role: 'tester' } }),
+      admin.send('POST', '/users', { data: newTester({ email, password }) }),
     'admin',
   );
 });

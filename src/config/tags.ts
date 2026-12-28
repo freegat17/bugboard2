@@ -5,4 +5,5 @@
 export const Tag = {
   smoke: '@smoke',
   auth: '@auth',
+  users: '@users',
 } as const;

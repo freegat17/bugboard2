@@ -1,0 +1,316 @@
+{
+  "ref": "GET /me",
+  "source_mode": "pasted_text",
+  "input_type": "Task",
+  "analyzed_at": "2026-12-28T16:15:00Z",
+  "scope": "all variants",
+  "feature_framing": {
+    "what_changes": "Нових змін у продукті немає: покриваємо тестами наявний GET /me.",
+    "expected_behavior": "200 з даними власника токена, інакше 401.",
+    "affected_profiles": [
+      "guest",
+      "admin",
+      "tester"
+    ],
+    "dependencies": [
+      "POST /auth/register",
+      "POST /auth/login",
+      "GET /users",
+      "POST /users",
+      "DELETE /users/{id}"
+    ]
+  },
+  "testing_types": {
+    "selected": [
+      "functional",
+      "contract",
+      "security (access)"
+    ],
+    "visibility": [
+      "black-box"
+    ],
+    "excluded": [
+      {
+        "type": "e2e",
+        "reason": "Усе перевіряється на рівні API."
+      },
+      {
+        "type": "performance",
+        "reason": "Не в межах задачі."
+      }
+    ]
+  },
+  "techniques": [
+    {
+      "technique": "equivalence-partitioning",
+      "slice": "адмін / тестувальник / без токена / недійсний токен"
+    },
+    {
+      "technique": "state-transition",
+      "slice": "токен дійсний, потім користувача видалено"
+    },
+    {
+      "technique": "error-guessing",
+      "slice": "заголовок без Bearer, зайві поля у відповіді"
+    }
+  ],
+  "normalized_acs": [
+    {
+      "id": "AC-1",
+      "text": "З дійсним токеном повертаються дані саме його власника",
+      "source": "опис API",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-2",
+      "text": "У відповіді лише id, email, name, role, createdAt",
+      "source": "схема User + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-3",
+      "text": "Без дійсного токена 401 UNAUTHORIZED",
+      "source": "опис API",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-4",
+      "text": "Після виходу чи видалення користувача токен не діє",
+      "source": "опис API (вихід) + проба (видалення)",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    }
+  ],
+  "ambiguities": [],
+  "assumptions": [
+    "401 після видалення користувача є задуманою поведінкою (підтверджено лише пробою).",
+    "Відмова без слова Bearer є задуманою (підтверджено лише пробою)."
+  ],
+  "open_questions": [
+    "Чи задумано 401 після видалення користувача?",
+    "bearer з малої літери дає 401, хоча за HTTP регістр схеми не має значення: помилка чи задумано?"
+  ],
+  "risks": [
+    {
+      "description": "/me віддає чужі дані",
+      "category": "auth",
+      "likelihood": "low",
+      "impact": "high"
+    },
+    {
+      "description": "Зайве поле з паролем чи секретом у відповіді",
+      "category": "auth",
+      "likelihood": "low",
+      "impact": "high"
+    },
+    {
+      "description": "Видалений користувач зберігає доступ",
+      "category": "auth",
+      "likelihood": "low",
+      "impact": "high"
+    }
+  ],
+  "scenario_matrix": [
+    {
+      "id": "M-01",
+      "covers_ac": [
+        "AC-1",
+        "AC-2"
+      ],
+      "scenario": "GET /me з токеном адміна",
+      "type": "positive",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Результат повністю видно у відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/users/get-me.spec.ts",
+      "expected_evidence": "200, схема User, рівно ключі createdAt,email,id,name,role; значення дорівнюють запису адміна; запис шукати в GET /users (адміном) за email з readAuthState(role).email, не за id з /me; порівняти всі п’ять полів"
+    },
+    {
+      "id": "M-02",
+      "covers_ac": [
+        "AC-1",
+        "AC-2"
+      ],
+      "scenario": "GET /me з токеном тестувальника",
+      "type": "positive",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Результат повністю видно у відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/users/get-me.spec.ts",
+      "expected_evidence": "200, role=tester, рівно п’ять ключів; запис шукати в GET /users (адміном) за email з readAuthState(role).email, не за id з /me; порівняти всі п’ять полів"
+    },
+    {
+      "id": "M-03",
+      "covers_ac": [
+        "AC-3"
+      ],
+      "scenario": "GET /me без токена",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Результат повністю видно у відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/users/get-me.spec.ts",
+      "expected_evidence": "401, схема Error, code UNAUTHORIZED"
+    },
+    {
+      "id": "M-04",
+      "covers_ac": [
+        "AC-3"
+      ],
+      "scenario": "GET /me з вигаданим токеном",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Результат повністю видно у відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/users/get-me.spec.ts",
+      "expected_evidence": "401, code UNAUTHORIZED"
+    },
+    {
+      "id": "M-05",
+      "covers_ac": [
+        "AC-4"
+      ],
+      "scenario": "GET /me до і після видалення свого тестувальника",
+      "type": "negative",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "should",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Результат повністю видно у відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/users/get-me.spec.ts",
+      "expected_evidence": "до: 200; DELETE: 204; після: 401 UNAUTHORIZED"
+    },
+    {
+      "id": "M-06",
+      "covers_ac": [
+        "AC-3"
+      ],
+      "scenario": "Справжній токен без слова Bearer",
+      "type": "edge",
+      "level": "api",
+      "technique": "error-guessing",
+      "priority": "could",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Результат повністю видно у відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/users/get-me.spec.ts",
+      "expected_evidence": "без Bearer: 401 UNAUTHORIZED; той самий токен із Bearer: 200"
+    }
+  ],
+  "coverage_ladder": [
+    {
+      "ac_id": "AC-1",
+      "ladder": [
+        {
+          "level": "api",
+          "status": "partial",
+          "owner": "qa",
+          "evidence": "tests/api/auth/login-success.spec.ts:20-24",
+          "action": "M-01, M-02: усі поля, обидві ролі"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-2",
+      "ladder": [
+        {
+          "level": "api",
+          "status": "missing",
+          "owner": "qa",
+          "action": "M-01, M-02: перевірка набору ключів /me"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-3",
+      "ladder": [
+        {
+          "level": "api",
+          "status": "missing",
+          "owner": "qa",
+          "action": "M-03, M-04, M-06",
+          "note": "Для /me без токена тестів немає; 401 після виходу стосується AC-4."
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-4",
+      "ladder": [
+        {
+          "level": "api",
+          "status": "partial",
+          "owner": "qa",
+          "evidence": "tests/api/auth/logout.spec.ts:27-31",
+          "action": "M-05: видалення користувача"
+        }
+      ]
+    }
+  ],
+  "test_budget": {
+    "qa_owned": {
+      "api": 6,
+      "e2e_live": 0
+    },
+    "delegated": {
+      "unit": 0,
+      "component": 0,
+      "mocked_e2e": 0
+    },
+    "e2e_live_limit": 2,
+    "within_limits": true
+  },
+  "coverage_summary": {
+    "ac_total": 4,
+    "ac_covered": 4,
+    "ac_uncovered": [],
+    "all_acs_have_must_test": false
+  },
+  "verdict": "ready_to_implement",
+  "verdict_rationale": "Очікування відомі з опису та проб; відкриті питання не блокують тести. Для AC-4 немає нового must: вихід уже покрито наявним тестом, видалення (M-05) має пріоритет should."
+}
