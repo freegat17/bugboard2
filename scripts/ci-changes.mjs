@@ -11,9 +11,10 @@ const NOTES = [/\.md$/, /^план-тестування-[^/]*\.json$/];
 const API_ONLY = [
   /^tests\/(api|_setup)\//,
   /^src\/(api|schemas|matchers|types)\//,
-  /^src\/fixtures\/(auth|users)\.fixture\.ts$/,
+  /^src\/fixtures\/(auth|users|projects|tickets|workspace)\.fixture\.ts$/,
   /^src\/utils\/.*\.test\.ts$/,
-  /^test-data\/user\.ts$/,
+  /^src\/utils\/project-key\.ts$/,
+  /^test-data\/(user|project)\.ts$/,
 ];
 const E2E_ONLY = [/^tests\/e2e\//, /^src\/ui\//, /^src\/fixtures\/app\.fixture\.ts$/];
 

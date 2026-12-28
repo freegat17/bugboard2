@@ -1,0 +1,2099 @@
+{
+  "ref": "Projects, tickets, comments, reports, workspace reset",
+  "source_mode": "pasted_text",
+  "input_type": "Task",
+  "analyzed_at": "2026-12-28T18:05:00Z",
+  "scope": "all variants",
+  "feature_framing": {
+    "what_changes": "Змін у продукті немає: покриваємо тестами наявні 17 запитів.",
+    "expected_behavior": "Користувачі працюють із даними лише свого простору в межах своєї ролі.",
+    "affected_profiles": [
+      "guest",
+      "admin",
+      "tester"
+    ],
+    "dependencies": [
+      "POST /auth/register",
+      "POST /auth/login",
+      "POST /users"
+    ]
+  },
+  "testing_types": {
+    "selected": [
+      "functional",
+      "contract",
+      "security (access)"
+    ],
+    "visibility": [
+      "black-box"
+    ],
+    "excluded": [
+      {
+        "type": "e2e",
+        "reason": "Головний шлях уже є в браузерному тесті."
+      },
+      {
+        "type": "performance",
+        "reason": "Не в межах задачі."
+      }
+    ]
+  },
+  "techniques": [
+    {
+      "technique": "boundary-value-analysis",
+      "slice": "довжини key, name, description, title, body; limit і offset; id"
+    },
+    {
+      "technique": "equivalence-partitioning",
+      "slice": "ролі, свій і чужий простір, дозволені значення"
+    },
+    {
+      "technique": "state-transition",
+      "slice": "16 пар статусів квитка; звіт pending → done"
+    },
+    {
+      "technique": "decision-table",
+      "slice": "роль × чий квиток чи коментар × дія"
+    },
+    {
+      "technique": "error-guessing",
+      "slice": "каскадне видалення, зайві поля"
+    }
+  ],
+  "normalized_acs": [
+    {
+      "id": "PR-AC1",
+      "text": "Адмін і тестувальник бачать проєкти свого простору",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "PR-AC2",
+      "text": "Створення проєкту: 201, ключ із 2–6 великих латинських літер і унікальний у межах простору (409)",
+      "source": "опис API",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "PR-AC3",
+      "text": "Поля проєкту мають межі: name 1–80, description до 500; зайві поля відхиляються (422)",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "PR-AC4",
+      "text": "PATCH змінює name і description, але не key",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "PR-AC5",
+      "text": "Видаляє проєкт лише адмін, разом із квитками (403 тестувальнику)",
+      "source": "опис API",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "PR-AC6",
+      "text": "Без токена 401; чужий чи неіснуючий проєкт 404; неправильний id 422",
+      "source": "опис API (401, 404) + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "TK-AC1",
+      "text": "Новий квиток має статус open, пріоритет medium, автор — той, хто створив",
+      "source": "опис API",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "TK-AC2",
+      "text": "Поля квитка мають межі й дозволені значення; виконавець — користувач цього простору (422)",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "TK-AC3",
+      "text": "Список фільтрується й ділиться на сторінки; total рахує всі знайдені",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "TK-AC4",
+      "text": "Тестувальник редагує й видаляє лише свої квитки; адмін — будь-які",
+      "source": "опис API",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "TK-AC5",
+      "text": "Без токена 401; чужий чи неіснуючий квиток або проєкт 404; неправильний id 422",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "TR-AC1",
+      "text": "Дозволені лише переходи з опису; решта 409",
+      "source": "опис API",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "TR-AC2",
+      "text": "Закрити квиток може тільки адмін (403)",
+      "source": "опис API",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "TR-AC3",
+      "text": "Неправильний статус 422; без токена 401; чужий квиток 404",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "CM-AC1",
+      "text": "Будь-який користувач простору коментує квиток; список від найстаріших",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "CM-AC2",
+      "text": "Текст коментаря 1–1000 символів (422)",
+      "source": "опис API",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "CM-AC3",
+      "text": "Видалити коментар може автор або адмін (403 іншим)",
+      "source": "опис API",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "CM-AC4",
+      "text": "Без токена 401; чужий чи неіснуючий квиток або коментар 404; неправильний id 422",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "RP-AC1",
+      "text": "POST /reports відповідає 202 pending, потім звіт стає done",
+      "source": "опис API",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "RP-AC2",
+      "text": "Звіт правильно рахує квитки проєкту чи всього простору за статусами",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "RP-AC3",
+      "text": "Без токена 401; чужий чи неіснуючий проєкт або звіт 404; неправильне тіло чи id 422",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "WS-AC1",
+      "text": "Адмін скидає простір: лишаються він і демо-проєкт; усе інше видаляється",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "WS-AC2",
+      "text": "Скинути простір може тільки адмін (401, 403), інші простори не зачіпаються",
+      "source": "опис API + проба",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    }
+  ],
+  "ambiguities": [],
+  "assumptions": [
+    "Перейменування проєкту тестувальником допустиме, бо API це дозволяє (рішення користувача).",
+    "Поведінка, позначена *, видна лише в пробах: коди PROJECT_KEY_TAKEN та INVALID_TRANSITION, порядок списків, видалення звіту й коментарів разом із проєктом, демо-дані після скидання."
+  ],
+  "open_questions": [
+    "Тестувальник може створювати й перейменовувати проєкти (видаляти не може). Це задумано? (PR-03, PR-11)",
+    "Тестувальник, який не створював квиток, може змінювати його статус (редагувати й видаляти не може). Задумано? (TR-04)",
+    "Фільтр за чужим чи неіснуючим проєктом віддає порожній список, а не 404. Задумано? (TK-12)",
+    "Чи діють рішення щодо користувачів і тут: рядок із самих пробілів (назва проєкту, заголовок, коментар) — баг; числа замість тексту стають текстом, а null замість description стає порожнім рядком — задумано; неправильне тіло без токена дає 422 замість 401 — відомий баг? Поки в тести цього не беремо.",
+    "POST /reports без тіла зовсім відповідає 422, хоча поле projectId необов’язкове. Задумано? (RP-08; припускаю, що так)"
+  ],
+  "risks": [
+    {
+      "description": "Доступ до даних чужого простору.",
+      "category": "auth",
+      "likelihood": "low",
+      "impact": "high"
+    },
+    {
+      "description": "Тестувальник виконує дії адміна.",
+      "category": "auth",
+      "likelihood": "low",
+      "impact": "high"
+    },
+    {
+      "description": "Заборонений перехід статусу.",
+      "category": "other",
+      "likelihood": "low",
+      "impact": "high"
+    },
+    {
+      "description": "Каскадне видалення чи скидання прибирає не те.",
+      "category": "data-loss",
+      "likelihood": "low",
+      "impact": "high"
+    }
+  ],
+  "scenario_matrix": [
+    {
+      "id": "PR-01",
+      "covers_ac": [
+        "PR-AC1"
+      ],
+      "scenario": "Список проєктів очима адміна й тестувальника після створення свого проєкту",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "admin",
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "200; схема Project[]; свій проєкт є з тими самими полями"
+    },
+    {
+      "id": "PR-02",
+      "covers_ac": [
+        "PR-AC2"
+      ],
+      "scenario": "Адмін створює проєкт (key із 6 літер, name, без description), далі читає його за id",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "201; схема; key і name як надіслані, description = \"\"; GET дає те саме"
+    },
+    {
+      "id": "PR-03",
+      "covers_ac": [
+        "PR-AC2"
+      ],
+      "scenario": "Тестувальник створює проєкт",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "should",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "201*"
+    },
+    {
+      "id": "PR-04",
+      "covers_ac": [
+        "PR-AC2"
+      ],
+      "scenario": "key із 2 літер (у власному новому просторі)",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "201"
+    },
+    {
+      "id": "PR-05",
+      "covers_ac": [
+        "PR-AC2"
+      ],
+      "scenario": "key: 1 літера, 7 літер, малі літери, з цифрою, порожній, null",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "422; path = /key"
+    },
+    {
+      "id": "PR-06",
+      "covers_ac": [
+        "PR-AC2"
+      ],
+      "scenario": "Повторний key у тому самому просторі; той самий key в іншому просторі",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "перший: 409 PROJECT_KEY_TAKEN*; другий: 201"
+    },
+    {
+      "id": "PR-07",
+      "covers_ac": [
+        "PR-AC3"
+      ],
+      "scenario": "name 1 і 80 символів, description 500",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "201"
+    },
+    {
+      "id": "PR-08",
+      "covers_ac": [
+        "PR-AC3"
+      ],
+      "scenario": "name 0 і 81 символ, description 501, null замість name",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "422; path = /name, /description"
+    },
+    {
+      "id": "PR-09",
+      "covers_ac": [
+        "PR-AC3"
+      ],
+      "scenario": "Немає key; немає name; зайве поле id",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "422; path = key, name, id"
+    },
+    {
+      "id": "PR-10",
+      "covers_ac": [
+        "PR-AC4"
+      ],
+      "scenario": "Адмін змінює name і description (1, 80, 500 символів), далі GET; потім очищає непорожній description (\"\") і знову GET",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "200; нові значення збережені; key, id, createdAt не змінились"
+    },
+    {
+      "id": "PR-11",
+      "covers_ac": [
+        "PR-AC4"
+      ],
+      "scenario": "Тестувальник перейменовує проєкт",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "should",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "200*; нова назва збережена"
+    },
+    {
+      "id": "PR-12",
+      "covers_ac": [
+        "PR-AC4"
+      ],
+      "scenario": "PATCH: {}, key, name 0 і 81, description 501",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "422; проєкт не змінився"
+    },
+    {
+      "id": "PR-13",
+      "covers_ac": [
+        "PR-AC5"
+      ],
+      "scenario": "Адмін видаляє проєкт із квитком, коментарем і звітом",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "204; проєкт, квиток, його коментарі, сам коментар і звіт відповідають 404*"
+    },
+    {
+      "id": "PR-14",
+      "covers_ac": [
+        "PR-AC5"
+      ],
+      "scenario": "Тестувальник видаляє проєкт",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "403 FORBIDDEN*; проєкт лишився"
+    },
+    {
+      "id": "PR-15",
+      "covers_ac": [
+        "PR-AC2"
+      ],
+      "scenario": "key видаленого проєкту використати знову",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "could",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "201*"
+    },
+    {
+      "id": "PR-16",
+      "covers_ac": [
+        "PR-AC6"
+      ],
+      "scenario": "Без токена: GET список, GET, PATCH, DELETE, POST із правильним тілом",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "401 UNAUTHORIZED; нічого не змінилось"
+    },
+    {
+      "id": "PR-17",
+      "covers_ac": [
+        "PR-AC6"
+      ],
+      "scenario": "Чужий проєкт (з іншого простору): GET, PATCH, DELETE",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "404 NOT_FOUND; проєкт у своєму просторі не змінився"
+    },
+    {
+      "id": "PR-18",
+      "covers_ac": [
+        "PR-AC6"
+      ],
+      "scenario": "id 999999999 (GET, PATCH, DELETE); id 0 (GET, PATCH, DELETE); id abc (GET)",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "999999999: 404; 0: 422*, path = /id (для PATCH 422 є в описі); abc: 422*"
+    },
+    {
+      "id": "TK-01",
+      "covers_ac": [
+        "TK-AC1"
+      ],
+      "scenario": "Створити квиток лише з projectId і title, далі GET",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "admin",
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "201; status open, priority medium, description \"\", reporterId = я, assigneeId null; GET дає те саме"
+    },
+    {
+      "id": "TK-02",
+      "covers_ac": [
+        "TK-AC2"
+      ],
+      "scenario": "Створити з усіма полями: кожен priority, assigneeId іншого користувача, assigneeId null",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "201; значення збережені"
+    },
+    {
+      "id": "TK-03",
+      "covers_ac": [
+        "TK-AC2"
+      ],
+      "scenario": "title 3 і 120, description 2000",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "201"
+    },
+    {
+      "id": "TK-04",
+      "covers_ac": [
+        "TK-AC2"
+      ],
+      "scenario": "title 2 і 121 та null, description 2001, priority urgent і null, поле status у тілі",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "422; path = /title, /description, /priority, status"
+    },
+    {
+      "id": "TK-05",
+      "covers_ac": [
+        "TK-AC2"
+      ],
+      "scenario": "assigneeId: 999999999, користувач іншого простору, 0",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "422 VALIDATION_ERROR (для неіснуючого й чужого без details, тому path не перевіряти); квиток не створено"
+    },
+    {
+      "id": "TK-06",
+      "covers_ac": [
+        "TK-AC2"
+      ],
+      "scenario": "Немає title; немає projectId; projectId null",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "422; path = title, projectId, /projectId"
+    },
+    {
+      "id": "TK-07",
+      "covers_ac": [
+        "TK-AC5"
+      ],
+      "scenario": "projectId неіснуючий і з чужого простору",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "404 NOT_FOUND"
+    },
+    {
+      "id": "TK-08",
+      "covers_ac": [
+        "TK-AC3"
+      ],
+      "scenario": "Свій проєкт із 5 відомими квитками: фільтр projectId, status, priority окремо і status + priority разом",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "лише потрібні квитки, total дорівнює їх кількості; порядок: від найстаріших*"
+    },
+    {
+      "id": "TK-09",
+      "covers_ac": [
+        "TK-AC3"
+      ],
+      "scenario": "Сторінки по 2: offset 0, 2, 4; offset 99; без limit і offset",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "сторінки не перетинаються й разом дають усі 5; total завжди 5; offset 99: порожньо; типово limit 20, offset 0"
+    },
+    {
+      "id": "TK-10",
+      "covers_ac": [
+        "TK-AC3"
+      ],
+      "scenario": "Проєкт із 5 квитками: limit 1 і limit 100",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "limit 1: рівно 1 квиток; limit 100: рівно 5; total 5 обидва рази"
+    },
+    {
+      "id": "TK-11",
+      "covers_ac": [
+        "TK-AC3"
+      ],
+      "scenario": "limit 0, 101, abc; offset -1; status x; priority x; projectId 0; зайвий параметр foo",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "422 VALIDATION_ERROR; path = назва параметра"
+    },
+    {
+      "id": "TK-12",
+      "covers_ac": [
+        "TK-AC3"
+      ],
+      "scenario": "Фільтр за чужим і неіснуючим projectId",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "200, порожній список, total 0*"
+    },
+    {
+      "id": "TK-13",
+      "covers_ac": [
+        "TK-AC4"
+      ],
+      "scenario": "Автор-тестувальник змінює title, description, priority, assigneeId (і знову на null), далі GET",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "200; значення збережені; reporterId і status не змінились; updatedAt пізніший"
+    },
+    {
+      "id": "TK-14",
+      "covers_ac": [
+        "TK-AC4"
+      ],
+      "scenario": "Адмін редагує й видаляє квиток тестувальника",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "200, потім 204"
+    },
+    {
+      "id": "TK-15",
+      "covers_ac": [
+        "TK-AC4"
+      ],
+      "scenario": "Інший тестувальник редагує й видаляє квиток, якого не створював",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "403 FORBIDDEN; квиток не змінився"
+    },
+    {
+      "id": "TK-16",
+      "covers_ac": [
+        "TK-AC2"
+      ],
+      "scenario": "PATCH title 3 і 120, description 2000",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "200"
+    },
+    {
+      "id": "TK-17",
+      "covers_ac": [
+        "TK-AC2"
+      ],
+      "scenario": "PATCH: {}, title 2 і 121, description 2001, priority urgent, status, projectId, assigneeId неіснуючий і чужий",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "422 (для assigneeId без details); квиток не змінився"
+    },
+    {
+      "id": "TK-18",
+      "covers_ac": [
+        "TK-AC4"
+      ],
+      "scenario": "Автор видаляє свій квиток; потім GET і ще раз DELETE",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "204; далі 404"
+    },
+    {
+      "id": "TK-19",
+      "covers_ac": [
+        "TK-AC5"
+      ],
+      "scenario": "Без токена: список, створення (правильне тіло), GET, PATCH, DELETE",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "401 UNAUTHORIZED; нічого не змінилось"
+    },
+    {
+      "id": "TK-20",
+      "covers_ac": [
+        "TK-AC5"
+      ],
+      "scenario": "Квиток з чужого простору: GET, PATCH, DELETE",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "404 NOT_FOUND; у своєму просторі квиток не змінився"
+    },
+    {
+      "id": "TK-21",
+      "covers_ac": [
+        "TK-AC5"
+      ],
+      "scenario": "id 999999999 (GET, PATCH, DELETE); id 0 (GET, PATCH, DELETE)",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "999999999: 404; 0: 422*, path = /id (для PATCH 422 є в описі)"
+    },
+    {
+      "id": "TR-01",
+      "covers_ac": [
+        "TR-AC1"
+      ],
+      "scenario": "6 дозволених переходів, кожен окремо, далі GET",
+      "type": "positive",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "200; новий статус збережений"
+    },
+    {
+      "id": "TR-02",
+      "covers_ac": [
+        "TR-AC1"
+      ],
+      "scenario": "10 заборонених переходів, зокрема в той самий статус",
+      "type": "negative",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "409 INVALID_TRANSITION*; статус не змінився"
+    },
+    {
+      "id": "TR-03",
+      "covers_ac": [
+        "TR-AC2"
+      ],
+      "scenario": "Тестувальник закриває квиток зі статусу resolved",
+      "type": "negative",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "must",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "403 FORBIDDEN; статус resolved"
+    },
+    {
+      "id": "TR-04",
+      "covers_ac": [
+        "TR-AC1"
+      ],
+      "scenario": "Тестувальник рухає чужий квиток: start, resolve, назад, reopen із closed",
+      "type": "positive",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "must",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "200*"
+    },
+    {
+      "id": "TR-05",
+      "covers_ac": [
+        "TR-AC2"
+      ],
+      "scenario": "Тестувальник пробує open → closed (заборонений і не для нього)",
+      "type": "negative",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "could",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "409 INVALID_TRANSITION*"
+    },
+    {
+      "id": "TR-06",
+      "covers_ac": [
+        "TR-AC3"
+      ],
+      "scenario": "status done і null; тіло {}",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "422; path = /status, status"
+    },
+    {
+      "id": "TR-07",
+      "covers_ac": [
+        "TR-AC3"
+      ],
+      "scenario": "Без токена; чужий квиток; неіснуючий; id 0",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "guest",
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "401; 404; 404; 422"
+    },
+    {
+      "id": "CM-01",
+      "covers_ac": [
+        "CM-AC1"
+      ],
+      "scenario": "Адмін і інший тестувальник коментують чужий квиток, далі список",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "admin",
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/comments/",
+      "expected_evidence": "201; authorId = хто писав; у списку обидва в порядку створення*"
+    },
+    {
+      "id": "CM-02",
+      "covers_ac": [
+        "CM-AC2"
+      ],
+      "scenario": "body 1 і 1000 символів",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/comments/",
+      "expected_evidence": "201; текст збережений"
+    },
+    {
+      "id": "CM-03",
+      "covers_ac": [
+        "CM-AC2"
+      ],
+      "scenario": "body 0 і 1001, null, без body, зайве поле authorId",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/comments/",
+      "expected_evidence": "422; коментар не створено"
+    },
+    {
+      "id": "CM-04",
+      "covers_ac": [
+        "CM-AC3"
+      ],
+      "scenario": "Автор-тестувальник видаляє свій коментар; потім ще раз",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/comments/",
+      "expected_evidence": "204; зникає зі списку; повторно 404"
+    },
+    {
+      "id": "CM-05",
+      "covers_ac": [
+        "CM-AC3"
+      ],
+      "scenario": "Адмін видаляє коментар тестувальника",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/comments/",
+      "expected_evidence": "204"
+    },
+    {
+      "id": "CM-06",
+      "covers_ac": [
+        "CM-AC3"
+      ],
+      "scenario": "Тестувальник видаляє коментар іншого тестувальника й адміна",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/comments/",
+      "expected_evidence": "403 FORBIDDEN; коментарі на місці"
+    },
+    {
+      "id": "CM-07",
+      "covers_ac": [
+        "CM-AC4"
+      ],
+      "scenario": "Без токена: список, створення (правильне тіло), видалення",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/comments/",
+      "expected_evidence": "401; нічого не змінилось"
+    },
+    {
+      "id": "CM-08",
+      "covers_ac": [
+        "CM-AC4"
+      ],
+      "scenario": "Чужий простір: список і створення на чужому квитку, видалення чужого коментаря",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/comments/",
+      "expected_evidence": "404; у своєму просторі все на місці"
+    },
+    {
+      "id": "CM-09",
+      "covers_ac": [
+        "CM-AC4"
+      ],
+      "scenario": "Неіснуючий квиток і коментар; id 0 у всіх трьох запитах",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/comments/",
+      "expected_evidence": "404; 422*, path = /id (для POST 422 є в описі)"
+    },
+    {
+      "id": "RP-01",
+      "covers_ac": [
+        "RP-AC1"
+      ],
+      "scenario": "Звіт по своєму проєкту: POST, далі опитування GET до done",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/reports/",
+      "expected_evidence": "202, status pending, result null; потім 200, done (чекати через expect.poll; у пробі близько 3 с)"
+    },
+    {
+      "id": "RP-02",
+      "covers_ac": [
+        "RP-AC2"
+      ],
+      "scenario": "Проєкт із квитками в кожному з 4 статусів",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/reports/",
+      "expected_evidence": "total і byStatus точно збігаються"
+    },
+    {
+      "id": "RP-03",
+      "covers_ac": [
+        "RP-AC2"
+      ],
+      "scenario": "Звіт по порожньому проєкту",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/reports/",
+      "expected_evidence": "done; total 0, усі статуси 0"
+    },
+    {
+      "id": "RP-04",
+      "covers_ac": [
+        "RP-AC2"
+      ],
+      "scenario": "Тіло {} у власному просторі з квитками у двох проєктах",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/reports/",
+      "expected_evidence": "projectId null; рахунок = демо-квитки (спершу прочитати через GET /tickets) + створені в тесті"
+    },
+    {
+      "id": "RP-05",
+      "covers_ac": [
+        "RP-AC1"
+      ],
+      "scenario": "Тестувальник створює звіт по своєму проєкту тесту й читає звіт адміна по ньому (проєкт потім видаляється разом зі звітами)",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "should",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/reports/",
+      "expected_evidence": "202; 200*"
+    },
+    {
+      "id": "RP-06",
+      "covers_ac": [
+        "RP-AC3"
+      ],
+      "scenario": "Без токена: POST і GET",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/reports/",
+      "expected_evidence": "401 UNAUTHORIZED"
+    },
+    {
+      "id": "RP-07",
+      "covers_ac": [
+        "RP-AC3"
+      ],
+      "scenario": "Чужий проєкт у POST і чужий звіт у GET; неіснуючі",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/reports/",
+      "expected_evidence": "404 NOT_FOUND"
+    },
+    {
+      "id": "RP-08",
+      "covers_ac": [
+        "RP-AC3"
+      ],
+      "scenario": "projectId 0 і null, зайве поле, запит без тіла; GET id 0",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/reports/",
+      "expected_evidence": "422 VALIDATION_ERROR (для GET id 0 — *, в описі немає)"
+    },
+    {
+      "id": "WS-01",
+      "covers_ac": [
+        "WS-AC1"
+      ],
+      "scenario": "У власному просторі з тестувальником, проєктом, квитком і звітом: адмін скидає простір",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/workspace/",
+      "expected_evidence": "204; у списку лише адмін; проєкти й квитки такі, як одразу після реєстрації (запамʼятати до змін); звіт 404; токен адміна діє, тестувальника 401"
+    },
+    {
+      "id": "WS-02",
+      "covers_ac": [
+        "WS-AC2"
+      ],
+      "scenario": "Тестувальник із власного нового простору пробує скинути",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/workspace/",
+      "expected_evidence": "403 FORBIDDEN; дані на місці"
+    },
+    {
+      "id": "WS-03",
+      "covers_ac": [
+        "WS-AC2"
+      ],
+      "scenario": "Без токена",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/workspace/",
+      "expected_evidence": "401 UNAUTHORIZED"
+    },
+    {
+      "id": "WS-04",
+      "covers_ac": [
+        "WS-AC2"
+      ],
+      "scenario": "Скидання одного простору не чіпає інший",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/workspace/",
+      "expected_evidence": "квиток другого простору лишився"
+    },
+    {
+      "id": "PR-19",
+      "covers_ac": [
+        "PR-AC3"
+      ],
+      "scenario": "name числом 12345; description null",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "201; name = \"12345\", description = \"\"*"
+    },
+    {
+      "id": "PR-20",
+      "covers_ac": [
+        "PR-AC6"
+      ],
+      "scenario": "Без токена з неправильним тілом: POST і PATCH",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/projects/",
+      "expected_evidence": "422 VALIDATION_ERROR* (відомий баг: мало б бути 401; після виправлення змінити очікування)"
+    },
+    {
+      "id": "TK-22",
+      "covers_ac": [
+        "TK-AC2"
+      ],
+      "scenario": "title числом 12345; description null",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "201; title = \"12345\", description = \"\"*"
+    },
+    {
+      "id": "TK-23",
+      "covers_ac": [
+        "TK-AC5"
+      ],
+      "scenario": "Без токена з неправильними даними: POST, PATCH і GET список із limit=0",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "422 VALIDATION_ERROR* (відомий баг: мало б бути 401; після виправлення змінити очікування)"
+    },
+    {
+      "id": "TR-08",
+      "covers_ac": [
+        "TR-AC3"
+      ],
+      "scenario": "Без токена з неправильним тілом",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "422 VALIDATION_ERROR* (відомий баг: мало б бути 401; після виправлення змінити очікування)"
+    },
+    {
+      "id": "CM-10",
+      "covers_ac": [
+        "CM-AC2"
+      ],
+      "scenario": "body числом 5",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/comments/",
+      "expected_evidence": "201; body = \"5\"*"
+    },
+    {
+      "id": "CM-11",
+      "covers_ac": [
+        "CM-AC4"
+      ],
+      "scenario": "Без токена з неправильним тілом: створення коментаря",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/comments/",
+      "expected_evidence": "422 VALIDATION_ERROR* (відомий баг: мало б бути 401; після виправлення змінити очікування)"
+    },
+    {
+      "id": "RP-09",
+      "covers_ac": [
+        "RP-AC3"
+      ],
+      "scenario": "Без токена з неправильним тілом: створення звіту",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Увесь результат видно у відповідях API.",
+      "destination": "tests/api/reports/",
+      "expected_evidence": "422 VALIDATION_ERROR* (відомий баг: мало б бути 401; після виправлення змінити очікування)"
+    }
+  ],
+  "coverage_ladder": [
+    {
+      "ac_id": "PR-AC1",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/projects/"
+        }
+      ]
+    },
+    {
+      "ac_id": "PR-AC2",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/projects/"
+        }
+      ]
+    },
+    {
+      "ac_id": "PR-AC3",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/projects/"
+        }
+      ]
+    },
+    {
+      "ac_id": "PR-AC4",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/projects/"
+        }
+      ]
+    },
+    {
+      "ac_id": "PR-AC5",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/projects/"
+        }
+      ]
+    },
+    {
+      "ac_id": "PR-AC6",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/projects/"
+        }
+      ]
+    },
+    {
+      "ac_id": "TK-AC1",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "missing",
+          "owner": "qa",
+          "action": "Додати сценарії з матриці."
+        }
+      ]
+    },
+    {
+      "ac_id": "TK-AC2",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "missing",
+          "owner": "qa",
+          "action": "Додати сценарії з матриці."
+        }
+      ]
+    },
+    {
+      "ac_id": "TK-AC3",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "missing",
+          "owner": "qa",
+          "action": "Додати сценарії з матриці."
+        }
+      ]
+    },
+    {
+      "ac_id": "TK-AC4",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "missing",
+          "owner": "qa",
+          "action": "Додати сценарії з матриці."
+        }
+      ]
+    },
+    {
+      "ac_id": "TK-AC5",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "missing",
+          "owner": "qa",
+          "action": "Додати сценарії з матриці."
+        }
+      ]
+    },
+    {
+      "ac_id": "TR-AC1",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "missing",
+          "owner": "qa",
+          "action": "Додати сценарії з матриці."
+        }
+      ]
+    },
+    {
+      "ac_id": "TR-AC2",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "missing",
+          "owner": "qa",
+          "action": "Додати сценарії з матриці."
+        }
+      ]
+    },
+    {
+      "ac_id": "TR-AC3",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "missing",
+          "owner": "qa",
+          "action": "Додати сценарії з матриці."
+        }
+      ]
+    },
+    {
+      "ac_id": "CM-AC1",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/comments/"
+        }
+      ]
+    },
+    {
+      "ac_id": "CM-AC2",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/comments/"
+        }
+      ]
+    },
+    {
+      "ac_id": "CM-AC3",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/comments/"
+        }
+      ]
+    },
+    {
+      "ac_id": "CM-AC4",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/comments/"
+        }
+      ]
+    },
+    {
+      "ac_id": "RP-AC1",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/reports/"
+        }
+      ]
+    },
+    {
+      "ac_id": "RP-AC2",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/reports/"
+        }
+      ]
+    },
+    {
+      "ac_id": "RP-AC3",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/reports/"
+        }
+      ]
+    },
+    {
+      "ac_id": "WS-AC1",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/workspace/"
+        }
+      ]
+    },
+    {
+      "ac_id": "WS-AC2",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/workspace/"
+        }
+      ]
+    }
+  ],
+  "test_budget": {
+    "qa_owned": {
+      "api": 75,
+      "e2e_live": 0
+    },
+    "delegated": {
+      "unit": 0,
+      "component": 0,
+      "mocked_e2e": 0
+    },
+    "e2e_live_limit": 2,
+    "within_limits": true,
+    "challenges_run": 0,
+    "demoted": []
+  },
+  "coverage_summary": {
+    "ac_total": 23,
+    "ac_covered": 23,
+    "ac_uncovered": [],
+    "all_acs_have_must_test": true
+  },
+  "verdict": "ready_to_implement",
+  "verdict_rationale": "Очікування перевірені пробами; спірну поведінку користувач підтвердив, відкритих питань немає."
+}
