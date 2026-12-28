@@ -8,8 +8,9 @@ import { toMatchArrayOf, toMatchSchema } from '../matchers/to-match-schema';
 import { test as apiTest } from './api.fixture';
 import { test as appTest } from './app.fixture';
 import { test as authTest } from './auth.fixture';
+import { test as usersTest } from './users.fixture';
 
-export const test = mergeTests(apiTest, appTest, authTest);
+export const test = mergeTests(apiTest, appTest, authTest, usersTest);
 
 export const expect = baseExpect.extend({ toMatchSchema, toMatchArrayOf });
 

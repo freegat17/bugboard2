@@ -1,7 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import { passwordOf, type Registration, registration } from '@test-data/registration';
 import { BaseClient } from '../api/base-client';
-import { unique } from '../utils/unique';
+import { newTester } from '@test-data/user';
 import { clientFor, type Schemas, test as base } from './api.fixture';
 
 type Credentials = { email: string; password: string };
@@ -39,17 +39,15 @@ export const test = base.extend<AuthFixtures>({
   testerAccount: async ({ request }, use) => {
     const { token } = await register(request, registration());
     const admin = new BaseClient(request, token);
-    const tester = { email: `${unique('tester')}@example.test`, password: 'Aa1xxxxx' };
+    const tester = newTester();
 
-    const created = await admin.send('POST', '/users', {
-      data: { ...tester, name: 'QA tester (autotests)', role: 'tester' },
-    });
+    const created = await admin.send('POST', '/users', { data: tester });
     if (created.status() !== 201) {
       throw new Error(`Creating the tester answered ${created.status()}: ${await created.text()}`);
     }
     const { id }: Schemas['User'] = await created.json();
 
-    await use(tester);
+    await use({ email: tester.email, password: tester.password });
 
     const deleted = await admin.send('DELETE', `/users/${id}`);
     if (deleted.status() !== 204) {
