@@ -49,6 +49,13 @@
 - Known bugs (the user decided): a name of spaces only is accepted by `POST /users` (no test). `POST /users`
   checks the body before the token and the role, so a bad body gets 422 instead of 401 or 403; tests expect 422
   until it is fixed.
+- Projects: a tester may create and rename them (the web app offers no rename; decided by the user), only an admin
+  deletes. A number sent as `name` becomes text and a `null` description becomes `""`; this is intended. A name
+  of spaces only is accepted: a known bug, no test. A bad body without a token gets 422: a known bug, tests expect
+  it for now. (confirmed by the user)
+- A duplicate project key answers 409 `PROJECT_KEY_TAKEN`; the key is free again after its project is deleted.
+  Deleting a project also deletes its tickets, their comments and its reports. An invalid id answers 422 on GET and
+  DELETE, which the description does not list. (real response, confirmed by the user)
 - Statuses in use: 401 no or bad token; 403 role not allowed; 404 not found; 409 conflict or a forbidden
   status move; 422 invalid input; 202 report started; 204 deleted. (description)
 - Ids and lists: integer ids. `GET /tickets` returns `{ items, total, limit, offset }`, limit 1–100,
@@ -86,6 +93,17 @@
   `secondDisposableTester` are temporary testers in the shared workspace; `ownWorkspace` is for tests about admins
   or another workspace. For a 404 on a user take id `999999999`.
 - Each run of `tests/api/users/` leaves 6 workspaces.
+- Projects: `newProject()` from `@test-data/project`, keys from `projectKey()` in `src/utils/`. Fixtures
+  `project` and `postProject` clean up after themselves; `foreignProject` belongs to another workspace;
+  `filledProject` has a ticket, a comment and a report.
+- Each run of `tests/api/projects/` leaves 3 workspaces.
+- Tickets: fixtures `ticket` (in `project`), `firstTester` and `secondTester` (temporary, with their own session),
+  `projectWithStatuses` (1 open, 2 in progress, 3 resolved, 4 closed), `foreignTicket` (ticket, comment and report
+  of another workspace), `filledWorkspace` (`ownWorkspace` with data added, for the reset), `neighbourTicket` (what a
+  deletion must leave in place) and `workspaceWithNewTickets` (for the whole-workspace report).
+- A successful `POST /workspace/reset`, and its refusal to a tester, run only in `ownWorkspace`.
+- A report cannot be deleted by itself: in the shared workspace start it for the test's own `project`.
+- Each run leaves 3 workspaces in `tests/api/comments/`, 3 in `tests/api/reports/`, 3 in `tests/api/workspace/`.
 - Order of checks: status, schema, values.
 - Before saying "done": `npm run typecheck`, `npm run lint`, the new tests green, each new test
   shown to fail once.

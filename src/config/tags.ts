@@ -6,4 +6,8 @@ export const Tag = {
   smoke: '@smoke',
   auth: '@auth',
   users: '@users',
+  projects: '@projects',
+  comments: '@comments',
+  reports: '@reports',
+  workspace: '@workspace',
 } as const;
