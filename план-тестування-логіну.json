@@ -1,0 +1,525 @@
+{
+  "ref": "POST /auth/login",
+  "source_mode": "spec_document",
+  "input_type": "spec",
+  "analyzed_at": "2026-12-28T12:45:00Z",
+  "scope": "all variants",
+  "feature_framing": {
+    "what_changes": "Нічого не змінюється: покриття наявного ендпоінту",
+    "expected_behavior": "Вхід за email і паролем повертає токен і користувача",
+    "affected_profiles": [
+      "guest",
+      "admin",
+      "tester"
+    ],
+    "dependencies": [
+      "https://bugboard.xyz",
+      "POST /auth/register",
+      "POST /users",
+      "GET /me"
+    ]
+  },
+  "testing_types": {
+    "selected": [
+      "functional",
+      "positive",
+      "negative",
+      "boundary",
+      "security (базово: 401, ліміт)"
+    ],
+    "visibility": [
+      "black-box",
+      "grey-box"
+    ],
+    "excluded": [
+      {
+        "type": "performance",
+        "reason": "не запитували; спільний публічний сайт"
+      },
+      {
+        "type": "penetration",
+        "reason": "не запитували"
+      },
+      {
+        "type": "UI",
+        "reason": "план лише для ендпоінту"
+      }
+    ]
+  },
+  "techniques": [
+    {
+      "technique": "equivalence-partitioning",
+      "slice": "класи даних входу"
+    },
+    {
+      "technique": "boundary-value-analysis",
+      "slice": "пароль 0/1/100/101, email 200/201, спроби 10/11"
+    },
+    {
+      "technique": "decision-table",
+      "slice": "заблокований email × пароль × регістр"
+    },
+    {
+      "technique": "state-transition",
+      "slice": "дозволено → заблоковано → дозволено; кілька токенів"
+    },
+    {
+      "technique": "error-guessing",
+      "slice": "перетворення типів, регістр, зламаний JSON"
+    }
+  ],
+  "normalized_acs": [
+    {
+      "id": "AC-1",
+      "text": "Правильні email і пароль дають 200 і токен",
+      "source": "https://bugboard.xyz/openapi.json",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-2",
+      "text": "Неправильні дані входу дають 401",
+      "source": "https://bugboard.xyz/openapi.json",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-3",
+      "text": "Неправильне тіло запиту дає 422",
+      "source": "https://bugboard.xyz/openapi.json",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-4",
+      "text": "Понад ліміт спроб на email за хвилину: 429 з Retry-After",
+      "source": "https://bugboard.xyz/openapi.json",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    }
+  ],
+  "ambiguities": [],
+  "assumptions": [
+    "Вхід без урахування регістру email є задуманим",
+    "Ліміт рахує всі спроби, і вдалі теж (спостереження на одному обліковому записі)",
+    "Підтверджено користувачем 28.12.2026: пароль числом приймається (L-11 очікує 200); ліміт 10 спроб на хвилину; 400 для зламаного JSON правильний"
+  ],
+  "open_questions": [],
+  "risks": [
+    {
+      "category": "auth",
+      "description": "Обхід ліміту спроб (підбір пароля)",
+      "likelihood": "low",
+      "impact": "high"
+    },
+    {
+      "category": "auth",
+      "description": "Сервіс перетворює типи і приймає не те, що описано",
+      "likelihood": "high",
+      "impact": "medium"
+    },
+    {
+      "category": "integration",
+      "description": "Тести з одним email упираються в ліміт і стають нестабільними",
+      "likelihood": "medium",
+      "impact": "medium"
+    }
+  ],
+  "scenario_matrix": [
+    {
+      "id": "L-01",
+      "covers_ac": [
+        "AC-1"
+      ],
+      "scenario": "Вхід адміна з правильними email і паролем; потім GET /me з отриманим токеном",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Статус і тіло відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/auth/login-success.spec.ts",
+      "expected_evidence": "200, схема AuthResponse, user.email / name / role=admin; /me відповідає 200"
+    },
+    {
+      "id": "L-02",
+      "covers_ac": [
+        "AC-1"
+      ],
+      "scenario": "Вхід тестувальника, якого створив адмін",
+      "type": "positive",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Статус і тіло відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/auth/login-success.spec.ts",
+      "expected_evidence": "200, user.role=tester"
+    },
+    {
+      "id": "L-03",
+      "covers_ac": [
+        "AC-1"
+      ],
+      "scenario": "Той самий email великими літерами",
+      "type": "positive",
+      "level": "api",
+      "technique": "error-guessing",
+      "priority": "should",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Статус і тіло відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/auth/login-success.spec.ts",
+      "expected_evidence": "200, той самий користувач (так сервіс поводиться зараз, потребує підтвердження)"
+    },
+    {
+      "id": "L-04",
+      "covers_ac": [
+        "AC-1"
+      ],
+      "scenario": "Два входи поспіль; перший токен після другого входу",
+      "type": "edge",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "should",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Статус і тіло відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/auth/login-success.spec.ts",
+      "expected_evidence": "GET /me з першим токеном: 200"
+    },
+    {
+      "id": "L-05",
+      "covers_ac": [
+        "AC-2"
+      ],
+      "scenario": "Неправильний пароль і незареєстрований email",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Статус і тіло відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/auth/login-refused.spec.ts",
+      "expected_evidence": "обидва 401 UNAUTHORIZED, тіла відповідей однакові (не видно, чи є такий email)"
+    },
+    {
+      "id": "L-06",
+      "covers_ac": [
+        "AC-3"
+      ],
+      "scenario": "Без email; без password",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Статус і тіло відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/auth/login-fields.spec.ts",
+      "expected_evidence": "422 VALIDATION_ERROR, details[].path = \"email\" / \"password\" (без скісної риски)"
+    },
+    {
+      "id": "L-07",
+      "covers_ac": [
+        "AC-3"
+      ],
+      "scenario": "Пароль 0 / 1 / 100 / 101 символів з незареєстрованим email",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Статус і тіло відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/auth/login-fields.spec.ts",
+      "expected_evidence": "0: 422; 1: 401; 100: 401; 101: 422; path /password"
+    },
+    {
+      "id": "L-08",
+      "covers_ac": [
+        "AC-3"
+      ],
+      "scenario": "Email 200 / 201 символ",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Статус і тіло відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/auth/login-fields.spec.ts",
+      "expected_evidence": "200: 401; 201: 422, path /email"
+    },
+    {
+      "id": "L-09",
+      "covers_ac": [
+        "AC-3"
+      ],
+      "scenario": "Email неправильного формату",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Статус і тіло відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/auth/login-fields.spec.ts",
+      "expected_evidence": "422, path /email"
+    },
+    {
+      "id": "L-10",
+      "covers_ac": [
+        "AC-3"
+      ],
+      "scenario": "Зайве поле role у запиті",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Статус і тіло відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/auth/login-fields.spec.ts",
+      "expected_evidence": "422, path \"role\""
+    },
+    {
+      "id": "L-11",
+      "covers_ac": [
+        "AC-3"
+      ],
+      "scenario": "Пароль числом 12345678 замість тексту",
+      "type": "negative",
+      "level": "api",
+      "technique": "error-guessing",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Статус і тіло відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/auth/login-fields.spec.ts",
+      "expected_evidence": "200"
+    },
+    {
+      "id": "L-12",
+      "covers_ac": [
+        "AC-3"
+      ],
+      "scenario": "Зламаний JSON",
+      "type": "negative",
+      "level": "api",
+      "technique": "error-guessing",
+      "priority": "could",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Статус і тіло відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/auth/login-fields.spec.ts",
+      "expected_evidence": "400 BAD_REQUEST (в описі API такої відповіді немає). Тіло слати як Buffer, щоб воно дійшло незміненим"
+    },
+    {
+      "id": "L-13",
+      "covers_ac": [
+        "AC-4"
+      ],
+      "scenario": "Повторювати неправильний пароль для одного email до відповіді 429 (запобіжник: не більше 30 спроб)",
+      "type": "boundary",
+      "level": "api",
+      "technique": "boundary-value-analysis",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Статус і тіло відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/auth/login-limit.spec.ts",
+      "expected_evidence": "1–10: 401; 11: 429 RATE_LIMITED, Retry-After"
+    },
+    {
+      "id": "L-14",
+      "covers_ac": [
+        "AC-4"
+      ],
+      "scenario": "Заблокувати email тим самим циклом, потім: правильний пароль, той самий email великими літерами, інший email",
+      "type": "edge",
+      "level": "api",
+      "technique": "decision-table",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Статус і тіло відповіді API; браузер нічого не додає.",
+      "destination": "tests/api/auth/login-limit.spec.ts",
+      "expected_evidence": "правильний пароль: 429; великі літери: 429; інший email: 401"
+    },
+    {
+      "id": "L-15",
+      "covers_ac": [
+        "AC-4"
+      ],
+      "scenario": "Після часу з Retry-After вхід знову працює (вручну: паузи в тестах заборонені)",
+      "type": "edge",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "could",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Статус і тіло відповіді API; браузер нічого не додає.",
+      "destination": "ручна перевірка",
+      "expected_evidence": "200"
+    }
+  ],
+  "coverage_ladder": [
+    {
+      "ac_id": "AC-1",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає, оцінити не можна."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/auth/login-*.spec.ts"
+        },
+        {
+          "level": "e2e-live",
+          "status": "not-applicable",
+          "owner": "qa",
+          "note": "Запит стосується ендпоінту, не екрана входу."
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-2",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає, оцінити не можна."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/auth/login-*.spec.ts"
+        },
+        {
+          "level": "e2e-live",
+          "status": "not-applicable",
+          "owner": "qa",
+          "note": "Запит стосується ендпоінту, не екрана входу."
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-3",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає, оцінити не можна."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/auth/login-*.spec.ts"
+        },
+        {
+          "level": "e2e-live",
+          "status": "not-applicable",
+          "owner": "qa",
+          "note": "Запит стосується ендпоінту, не екрана входу."
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-4",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає, оцінити не можна."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/auth/login-*.spec.ts"
+        },
+        {
+          "level": "e2e-live",
+          "status": "not-applicable",
+          "owner": "qa",
+          "note": "Запит стосується ендпоінту, не екрана входу."
+        }
+      ]
+    }
+  ],
+  "test_budget": {
+    "qa_owned": {
+      "api": 15,
+      "e2e_live": 0
+    },
+    "delegated": {
+      "unit": 0,
+      "component": 0,
+      "mocked_e2e": 0
+    },
+    "e2e_live_limit": 2,
+    "within_limits": true,
+    "challenges_run": 0
+  },
+  "coverage_summary": {
+    "ac_total": 4,
+    "ac_covered": 4,
+    "ac_uncovered": [],
+    "all_acs_have_must_test": true
+  },
+  "verdict": "ready_to_implement",
+  "verdict_rationale": "Питання вирішені, L-01..L-14 автоматизовані."
+}
