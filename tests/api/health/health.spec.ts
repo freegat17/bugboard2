@@ -6,4 +6,7 @@ test('service answers', { tag: [Tag.smoke] }, async ({ api }) => {
   const response = await api.send('GET', '/health');
 
   expect(response.status()).toBe(200);
+  const body: { status: string; version: string } = await response.json();
+  expect(body.status).toBe('ok');
+  expect(body.version).toEqual(expect.any(String));
 });

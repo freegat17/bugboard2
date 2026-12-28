@@ -49,10 +49,13 @@ type ApiFixtures = {
   api: BaseClient;
   adminApi: BaseClient;
   testerApi: BaseClient;
+  /** A client for a token the test got itself, for example from a login. */
+  clientWith: (token: string) => BaseClient;
 };
 
 export const test = base.extend<ApiFixtures>({
   api: async ({ request }, use) => use(clientFor(request)),
   adminApi: async ({ request }, use) => use(clientFor(request, 'admin')),
   testerApi: async ({ request }, use) => use(clientFor(request, 'tester')),
+  clientWith: async ({ request }, use) => use((token) => new BaseClient(request, token)),
 });

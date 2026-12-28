@@ -28,14 +28,20 @@
 - Error codes: 422 invalid body is `VALIDATION_ERROR`, with `details[].path` like `/password`; 401 wrong
   email or password is `UNAUTHORIZED`; 409 email already registered, in any letter case, is `EMAIL_TAKEN`.
   (real response, confirmed by the user)
+- `details[].path` has no leading slash for a missing or extra field (`email`, `role`) and has one for a wrong
+  value (`/email`). (real response)
+- `POST /auth/login` with broken JSON answers 400 `BAD_REQUEST`; the description does not list it. Checked
+  with Zod (`src/schemas/bad-request.ts`). (real response, confirmed by the user)
+- `POST /auth/login` accepts the password sent as a number; this is intended. (confirmed by the user)
 - Length messages in `details[].message`: `must NOT have more than 100 characters` (password),
   `must NOT have more than 200 characters` (email). (real response, confirmed by the user)
-- Each run of `tests/api/auth/` leaves 8 workspaces: there is no known way to delete one.
+- Each run of `tests/api/auth/` leaves 15 workspaces: there is no known way to delete one.
 - Statuses in use: 401 no or bad token; 403 role not allowed; 404 not found; 409 conflict or a forbidden
   status move; 422 invalid input; 202 report started; 204 deleted. (description)
 - Ids and lists: integer ids. `GET /tickets` returns `{ items, total, limit, offset }`, limit 1–100,
   default 20; the other lists are plain arrays. (description)
-- Limits: login is limited per email and minute, then 429 with `Retry-After`. (description)
+- Limits: 10 login attempts per email and minute; the 11th answers 429 `RATE_LIMITED` with `Retry-After`.
+  (description; the number confirmed by the user)
 - Do not call from tests:
   - `POST /workspace/reset` with the shared admin: it deletes everything in the workspace, the shared
     tester included. (description)
@@ -49,7 +55,7 @@
     closed → open. Any other move answers 409. Only an admin can close.
   - A tester edits and deletes only tickets they reported.
   - Data of one workspace is not visible from another.
-- Open questions: the login limit value; whether registration is limited; how to delete a workspace.
+- Open questions: whether registration is limited; how to delete a workspace.
 
 ## Test conventions
 - `tests/` holds specs only. Clients in `src/api/`, fixtures in `src/fixtures/<domain>.fixture.ts`
@@ -57,7 +63,8 @@
 - Import `test`, `expect`, `Schemas`, `Body`, `unique`, `clientFor` from `@/fixtures`; `Tag` from
   `@/config/tags`. No relative path into `src/`.
 - Registration bodies: `registration({ ...fields })` from `@test-data/registration`.
-- Clients: `api` (no token), `adminApi`, `testerApi`.
+- Clients: `api` (no token), `adminApi`, `testerApi`; `clientWith(token)` for a token the test got itself.
+- A test that uses the login limit takes its own new email.
 - Data a test needs before it starts comes from a fixture that creates and deletes it.
 - A domain whose tests use only `api` goes into `noLogin` in `playwright.config.ts`.
 - To reset logins delete the whole `.auth/` folder, not one file: otherwise admin and tester may end up
