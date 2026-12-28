@@ -38,6 +38,17 @@
 - Length messages in `details[].message`: `must NOT have more than 100 characters` (password),
   `must NOT have more than 200 characters` (email). (real response, confirmed by the user)
 - Each run of `tests/api/auth/` leaves 20 workspaces: there is no known way to delete one.
+- Users: `DELETE /users/{id}` on yourself answers 409 `CANNOT_DELETE_SELF`; an action the role may not do answers
+  403 `FORBIDDEN`; an id that is not a positive integer answers 422 `VALIDATION_ERROR` (path `/id`), which the
+  description does not list. A second admin may delete the one who registered. (real response, confirmed by the user)
+- An email is unique across all workspaces and is stored in lowercase. (real response, confirmed by the user)
+- `POST /users` turns a number sent as `name` or `password`, and `true`, `false` or a list sent as `name`, into
+  text; this is intended. (confirmed by the user)
+- Tickets and comments of a deleted user stay, with `reporterId`, `assigneeId` and `authorId` set to `null`.
+  (confirmed by the user)
+- Known bugs (the user decided): a name of spaces only is accepted by `POST /users` (no test). `POST /users`
+  checks the body before the token and the role, so a bad body gets 422 instead of 401 or 403; tests expect 422
+  until it is fixed.
 - Statuses in use: 401 no or bad token; 403 role not allowed; 404 not found; 409 conflict or a forbidden
   status move; 422 invalid input; 202 report started; 204 deleted. (description)
 - Ids and lists: integer ids. `GET /tickets` returns `{ items, total, limit, offset }`, limit 1–100,
@@ -71,6 +82,10 @@
 - A domain whose tests use only `api` goes into `noLogin` in `playwright.config.ts`.
 - To reset logins delete the whole `.auth/` folder, not one file: otherwise admin and tester may end up
   in different workspaces.
+- Users: `postUser` sends `POST /users` and deletes what it creates; `disposableTester` and
+  `secondDisposableTester` are temporary testers in the shared workspace; `ownWorkspace` is for tests about admins
+  or another workspace. For a 404 on a user take id `999999999`.
+- Each run of `tests/api/users/` leaves 6 workspaces.
 - Order of checks: status, schema, values.
 - Before saying "done": `npm run typecheck`, `npm run lint`, the new tests green, each new test
   shown to fail once.
