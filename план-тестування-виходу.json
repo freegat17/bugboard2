@@ -1,0 +1,405 @@
+{
+  "ref": "POST /auth/logout",
+  "source_mode": "spec_document",
+  "input_type": "spec",
+  "analyzed_at": "2026-12-28T15:45:00Z",
+  "scope": "all variants",
+  "feature_framing": {
+    "what_changes": "Нічого не змінюється: покриття наявного ендпоінту",
+    "expected_behavior": "Вихід скасовує токен, з яким прийшов запит",
+    "affected_profiles": [
+      "guest",
+      "admin",
+      "tester"
+    ],
+    "dependencies": [
+      "https://bugboard.xyz",
+      "POST /auth/register",
+      "POST /auth/login",
+      "POST /users",
+      "GET /me"
+    ]
+  },
+  "testing_types": {
+    "selected": [
+      "functional",
+      "positive",
+      "negative",
+      "security (базово: токен скасовано)"
+    ],
+    "visibility": [
+      "black-box",
+      "grey-box"
+    ],
+    "excluded": [
+      {
+        "type": "boundary",
+        "reason": "у запиту немає тіла й параметрів, числових меж немає"
+      },
+      {
+        "type": "performance",
+        "reason": "не запитували; спільний публічний сайт"
+      },
+      {
+        "type": "penetration",
+        "reason": "не запитували"
+      },
+      {
+        "type": "UI",
+        "reason": "план лише для ендпоінту"
+      }
+    ]
+  },
+  "techniques": [
+    {
+      "technique": "state-transition",
+      "slice": "токен дійсний → скасований; два сеанси; новий вхід"
+    },
+    {
+      "technique": "equivalence-partitioning",
+      "slice": "токен: дійсний (admin, tester), відсутній, вигаданий, використаний"
+    },
+    {
+      "technique": "error-guessing",
+      "slice": "заголовок без слова Bearer"
+    }
+  ],
+  "normalized_acs": [
+    {
+      "id": "AC-1",
+      "text": "Вихід із дійсним токеном дає 204 без тіла",
+      "source": "https://bugboard.xyz/openapi.json",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-2",
+      "text": "Після виходу цей токен не працює: 401",
+      "source": "https://bugboard.xyz/openapi.json",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-3",
+      "text": "Вихід без дійсного токена дає 401",
+      "source": "https://bugboard.xyz/openapi.json",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-4",
+      "text": "Скасовується лише поточний токен; інші сеанси й новий вхід працюють",
+      "source": "https://bugboard.xyz/openapi.json",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": true
+      },
+      "refinement_needed": false
+    }
+  ],
+  "ambiguities": [],
+  "assumptions": [
+    "Інші сеанси того самого користувача лишаються дійсними: опис каже лише про \"current token\"",
+    "Заголовок без слова Bearer відхиляється: спостереження, в описі цього немає"
+  ],
+  "open_questions": [],
+  "risks": [
+    {
+      "category": "auth",
+      "description": "Вихід відповідає 204, а токен далі працює",
+      "likelihood": "low",
+      "impact": "high"
+    },
+    {
+      "category": "regression",
+      "description": "Тест вийде зі спільним токеном з .auth/ і зламає інші тести",
+      "likelihood": "medium",
+      "impact": "medium"
+    },
+    {
+      "category": "auth",
+      "description": "Вихід скасовує всі сеанси користувача, а не лише поточний",
+      "likelihood": "low",
+      "impact": "medium"
+    }
+  ],
+  "scenario_matrix": [
+    {
+      "id": "O-01",
+      "covers_ac": [
+        "AC-1",
+        "AC-2"
+      ],
+      "scenario": "Адмін входить; GET /me з токеном; вихід; знову GET /me з тим самим токеном",
+      "type": "positive",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Статус, тіло й дія токена перевіряються запитами; браузер нічого не додає.",
+      "destination": "tests/api/auth/logout.spec.ts",
+      "expected_evidence": "До виходу /me: 200. Вихід: 204 з порожнім тілом. Після: /me 401, схема Error, code UNAUTHORIZED"
+    },
+    {
+      "id": "O-02",
+      "covers_ac": [
+        "AC-1",
+        "AC-2"
+      ],
+      "scenario": "Те саме для тестувальника з власним одноразовим обліковим записом",
+      "type": "positive",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Статус, тіло й дія токена перевіряються запитами; браузер нічого не додає.",
+      "destination": "tests/api/auth/logout.spec.ts",
+      "expected_evidence": "До виходу /me: 200. Вихід: 204. Після: /me 401"
+    },
+    {
+      "id": "O-03",
+      "covers_ac": [
+        "AC-2",
+        "AC-3"
+      ],
+      "scenario": "Повторний вихід з уже використаним токеном",
+      "type": "negative",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Статус, тіло й дія токена перевіряються запитами; браузер нічого не додає.",
+      "destination": "tests/api/auth/logout.spec.ts",
+      "expected_evidence": "Перший: 204. Другий: 401 UNAUTHORIZED"
+    },
+    {
+      "id": "O-04",
+      "covers_ac": [
+        "AC-3"
+      ],
+      "scenario": "Вихід без токена",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Статус, тіло й дія токена перевіряються запитами; браузер нічого не додає.",
+      "destination": "tests/api/auth/logout.spec.ts",
+      "expected_evidence": "401, схема Error, code UNAUTHORIZED"
+    },
+    {
+      "id": "O-05",
+      "covers_ac": [
+        "AC-3"
+      ],
+      "scenario": "Вихід із вигаданим токеном",
+      "type": "negative",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "should",
+      "profiles": [
+        "guest"
+      ],
+      "rationale_for_level": "Статус, тіло й дія токена перевіряються запитами; браузер нічого не додає.",
+      "destination": "tests/api/auth/logout.spec.ts",
+      "expected_evidence": "401, схема Error, code UNAUTHORIZED"
+    },
+    {
+      "id": "O-06",
+      "covers_ac": [
+        "AC-3"
+      ],
+      "scenario": "Справжній токен без слова Bearer у заголовку; потім GET /me з правильним заголовком",
+      "type": "negative",
+      "level": "api",
+      "technique": "error-guessing",
+      "priority": "could",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Статус, тіло й дія токена перевіряються запитами; браузер нічого не додає.",
+      "destination": "tests/api/auth/logout.spec.ts",
+      "expected_evidence": "Вихід: 401 UNAUTHORIZED. /me: 200, токен не скасовано"
+    },
+    {
+      "id": "O-07",
+      "covers_ac": [
+        "AC-4"
+      ],
+      "scenario": "Два входи (токени різні); вихід з першим; GET /me з обома",
+      "type": "edge",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Статус, тіло й дія токена перевіряються запитами; браузер нічого не додає.",
+      "destination": "tests/api/auth/logout.spec.ts",
+      "expected_evidence": "Вихід: 204. /me з першим: 401. /me з другим: 200"
+    },
+    {
+      "id": "O-08",
+      "covers_ac": [
+        "AC-4"
+      ],
+      "scenario": "Вийти й увійти знову",
+      "type": "positive",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "should",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Статус, тіло й дія токена перевіряються запитами; браузер нічого не додає.",
+      "destination": "tests/api/auth/logout.spec.ts",
+      "expected_evidence": "Новий токен відрізняється від старого. /me з новим: 200, зі старим: 401"
+    }
+  ],
+  "coverage_ladder": [
+    {
+      "ac_id": "AC-1",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає, оцінити не можна."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/auth/logout.spec.ts"
+        },
+        {
+          "level": "e2e-live",
+          "status": "not-applicable",
+          "owner": "qa",
+          "note": "Запит стосується ендпоінту, не кнопки Log out."
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-2",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає, оцінити не можна."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/auth/logout.spec.ts"
+        },
+        {
+          "level": "e2e-live",
+          "status": "not-applicable",
+          "owner": "qa",
+          "note": "Запит стосується ендпоінту, не кнопки Log out."
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-3",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає, оцінити не можна."
+        },
+        {
+          "level": "api",
+          "status": "partial",
+          "owner": "qa",
+          "action": "O-06 (за бажанням) не автоматизований",
+          "evidence": "tests/api/auth/logout.spec.ts"
+        },
+        {
+          "level": "e2e-live",
+          "status": "not-applicable",
+          "owner": "qa",
+          "note": "Запит стосується ендпоінту, не кнопки Log out."
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-4",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в репозиторії немає, оцінити не можна."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/auth/logout.spec.ts"
+        },
+        {
+          "level": "e2e-live",
+          "status": "not-applicable",
+          "owner": "qa",
+          "note": "Запит стосується ендпоінту, не кнопки Log out."
+        }
+      ]
+    }
+  ],
+  "test_budget": {
+    "qa_owned": {
+      "api": 8,
+      "e2e_live": 0
+    },
+    "delegated": {
+      "unit": 0,
+      "component": 0,
+      "mocked_e2e": 0
+    },
+    "e2e_live_limit": 2,
+    "within_limits": true,
+    "challenges_run": 0
+  },
+  "coverage_summary": {
+    "ac_total": 4,
+    "ac_covered": 4,
+    "ac_uncovered": [],
+    "all_acs_have_must_test": true
+  },
+  "verdict": "ready_to_implement",
+  "verdict_rationale": "O-01…O-05, O-07, O-08 автоматизовані й зелені; O-06 (за бажанням) не автоматизований."
+}
