@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 
 dotenv.config({ path: path.join(__dirname, '.env'), quiet: true });
@@ -40,6 +40,10 @@ export default defineConfig({
       testDir: `./tests/api/${domain}`,
       dependencies: noLogin.has(domain) ? [] : ['setup'],
     })),
+    // Browser tests. No dependency on `setup`: no test reuses a saved role yet.
+    ...(fs.existsSync(path.join(__dirname, 'tests/e2e'))
+      ? [{ name: 'e2e', testDir: './tests/e2e', use: { ...devices['Desktop Chrome'] } }]
+      : []),
     // Unit tests of the pure functions in src/utils/, next to the code (`*.test.ts`). No browser, no API.
     ...(fs.existsSync(utilsDir) ? [{ name: 'unit', testDir: './src/utils', testMatch: /.*\.test\.ts/ }] : []),
   ],

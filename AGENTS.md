@@ -13,10 +13,12 @@
   `POST /users`). State in `.auth/`, reused between runs.
 - Environment: public practice app, https://bugboard.xyz, for the API and the web app. Tests change
   only data in their own workspace; names carry the `qa-pw` prefix (`unique()`).
-- CI: GitHub Actions; manual button, push to `main`, pull request. No secrets. `.auth/` is not kept
-  in CI, so each run that includes setup registers a new workspace.
+- CI: GitHub Actions; manual button, push to any branch, pull request into `main`. Two jobs: `api`
+  (API and unit tests) and `e2e` (browser tests). No secrets. `.auth/` is not kept in CI, so each run
+  that includes setup registers a new workspace.
 - Secrets live in `.env` only. There are none now.
-- Browser: Chromium only, no browser test yet. `e2e-writer` adds the project with the first one.
+- Browser: Chromium only, project `e2e`; tests take `app` (a visitor) from `@/fixtures`. The web app keeps its session in
+  `localStorage['bugboard.session']` as `{ token, user }`, the same fields `POST /auth/register` returns; no cookies.
 
 ## Project profile
 - Product: practice bug tracker. Each registration gets a private workspace with a demo project; data
@@ -63,6 +65,15 @@
 - Order of checks: status, schema, values.
 - Before saying "done": `npm run typecheck`, `npm run lint`, the new tests green, each new test
   shown to fail once.
+- Page objects: `src/ui/pages/`, `src/ui/components/`, each a getter in `src/ui/app.ts`; `@step` on every public async method, copy in `<NAME>_COPY`.
+- Look at a page before writing a locator: `node scripts/page-snapshot.mjs '<path>'`.
+- Opening `#/register` directly shows the login page: go through the `Create a workspace` link.
+- The user name and role in the header have no role or label: test ids `current-user-name`, `current-user-role`.
+- Status labels in the list filter: Open, In progress, Resolved, Closed.
+- Creating a ticket opens its page (`#/tickets/<id>`), not the list, with the toast `Ticket created`.
+- Status buttons: `Start work` (Open), `Resolve` and `Back to open` (In progress), `Close` and `Reopen` (Resolved), `Reopen` (Closed). No confirmation dialog.
+- Toasts stack: after several actions `role=status` matches more than one element.
+- Each run of `tests/e2e/tickets/` leaves 1 workspace.
 - Shape of a test (`ticket` is an example of a fixture a domain adds; it does not exist yet):
 
 ```ts

@@ -52,9 +52,15 @@ ESLint читає код без запуску й зупиняє зміни, я�
 
 ## 6. Автозапуск на GitHub
 
-Тести запускаються після push у `main`, на pull request і вручну: Actions → QA Playwright → Run
-workflow. Секрети не потрібні, сайт доступний з GitHub. Кожен повний запуск створює на BugBoard новий
-тестовий простір.
+Тести запускаються після push у будь-яку гілку, на pull request у `main` і вручну: Actions →
+QA Playwright → Run workflow. Коли в гілки вже є відкритий pull request у `main`, один push дає два
+запуски.
+
+Є два окремі джоби: `api` (тести API та допоміжних функцій, звіт `playwright-report-api`) і `e2e`
+(тести в браузері, звіт `playwright-report-e2e`).
+
+Секрети не потрібні, сайт доступний з GitHub. Кожен повний запуск створює на BugBoard нові тестові
+простори.
 
 ## 7. Публікація на GitHub
 
