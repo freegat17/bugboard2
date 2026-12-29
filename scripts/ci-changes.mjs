@@ -1,4 +1,4 @@
-// Decides which CI jobs a push or pull request needs. Prints `api=true|false` and `e2e=true|false`
+// Decides which CI jobs a push needs. Prints `api=true|false` and `e2e=true|false`
 // for GitHub Actions. Try it locally: `node scripts/ci-changes.mjs <base-commit>`.
 import { execFileSync } from 'node:child_process';
 
@@ -32,7 +32,7 @@ function baseCommit() {
   } catch {
     // Force push: the old commit is gone, so compare with `main` below.
   }
-  // A pull request or a new branch: everything that differs from `main`.
+  // A new branch or a force push: everything that differs from `main`.
   return git('merge-base', 'origin/main', 'HEAD');
 }
 
