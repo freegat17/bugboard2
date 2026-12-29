@@ -14,7 +14,7 @@ type AuthFixtures = {
   /** A registered account whose password is the text `12345678`. */
   accountWithDigitPassword: Registration;
   /** A tester in a new workspace of its own, deleted after the test. */
-  testerAccount: Credentials;
+  testerAccount: Credentials & { name: string };
 };
 
 async function register(
@@ -47,7 +47,7 @@ export const test = base.extend<AuthFixtures>({
     }
     const { id }: Schemas['User'] = await created.json();
 
-    await use({ email: tester.email, password: tester.password });
+    await use({ email: tester.email, password: tester.password, name: tester.name });
 
     const deleted = await admin.send('DELETE', `/users/${id}`);
     if (deleted.status() !== 204) {

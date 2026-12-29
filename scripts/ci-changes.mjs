@@ -10,11 +10,9 @@ const NOTES = [/\.md$/, /^план-тестування-[^/]*\.json$/];
 // If a browser test starts to use something from API_ONLY, move it out of the list.
 const API_ONLY = [
   /^tests\/(api|_setup)\//,
-  /^src\/(api|schemas|matchers|types)\//,
-  /^src\/fixtures\/(auth|users|projects|tickets|workspace)\.fixture\.ts$/,
+  /^src\/(schemas|matchers|types)\//,
+  /^src\/fixtures\/(tickets|workspace)\.fixture\.ts$/,
   /^src\/utils\/.*\.test\.ts$/,
-  /^src\/utils\/project-key\.ts$/,
-  /^test-data\/(user|project)\.ts$/,
 ];
 const E2E_ONLY = [/^tests\/e2e\//, /^src\/ui\//, /^src\/fixtures\/app\.fixture\.ts$/];
 

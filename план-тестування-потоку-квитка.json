@@ -1,0 +1,454 @@
+{
+  "ref": "Шлях квитка: реєстрація → Closed",
+  "source_mode": "pasted_text",
+  "input_type": "Task",
+  "analyzed_at": "2026-12-29T12:00:00Z",
+  "scope": "all variants",
+  "feature_framing": {
+    "what_changes": "Нових змін у продукті немає: перевірка покриття наявного шляху.",
+    "user_goal": "Створити квиток і довести його до Closed.",
+    "expected_behavior": "Адмін після реєстрації створює квиток, відкриває, закриває і бачить Closed у списку.",
+    "affected_profiles": [
+      "guest",
+      "admin"
+    ],
+    "dependencies": [
+      "POST /auth/register",
+      "POST /tickets",
+      "GET /tickets",
+      "GET /tickets/{id}",
+      "POST /tickets/{id}/transition"
+    ]
+  },
+  "testing_types": {
+    "selected": [
+      "functional",
+      "e2e",
+      "contract"
+    ],
+    "visibility": [
+      "black-box"
+    ],
+    "excluded": [
+      {
+        "type": "performance",
+        "reason": "Не в межах задачі."
+      },
+      {
+        "type": "cross-browser",
+        "reason": "Проєкт перевіряє лише Chromium."
+      }
+    ]
+  },
+  "techniques": [
+    {
+      "technique": "use-case",
+      "slice": "один шлях адміна від реєстрації до Closed"
+    },
+    {
+      "technique": "state-transition",
+      "slice": "open → in_progress → resolved → closed; заборонені переходи на рівні API"
+    },
+    {
+      "technique": "error-guessing",
+      "slice": "список показує старий статус після закриття"
+    }
+  ],
+  "normalized_acs": [
+    {
+      "id": "AC-1",
+      "text": "Після реєстрації адмін увійшов і бачить список квитків",
+      "source": "запит користувача",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": false
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-2",
+      "text": "Створений квиток має статус Open",
+      "source": "запит користувача",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": false
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-3",
+      "text": "Квиток відкривається зі списку",
+      "source": "запит користувача",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": false
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-4",
+      "text": "Адмін переводить квиток Open → In progress → Resolved → Closed",
+      "source": "запит користувача",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": false
+      },
+      "refinement_needed": false
+    },
+    {
+      "id": "AC-5",
+      "text": "Закритий квиток видно в списку зі статусом Closed",
+      "source": "запит користувача",
+      "quality_score": {
+        "testable": true,
+        "measurable": true,
+        "atomic": true,
+        "complete": true,
+        "independent": false
+      },
+      "refinement_needed": false
+    }
+  ],
+  "ambiguities": [],
+  "assumptions": [
+    "\"Бачить у списку\" означає рядок зі статусом Closed у списку без фільтра.",
+    "Прямий перехід Open → Closed заборонений (AGENTS.md), тому шлях іде через In progress і Resolved.",
+    "Вимоги послідовні: кожна спирається на попередню (independent = false)."
+  ],
+  "open_questions": [],
+  "impact_analysis": {
+    "affected_files": [
+      "tests/e2e/Admin/ticket-flow.spec.ts",
+      "src/ui/pages/ticket.page.ts",
+      "src/ui/pages/tickets.page.ts"
+    ],
+    "related_test_files": [
+      "tests/e2e/Admin/ticket-flow.spec.ts",
+      "tests/api/auth/register-password.spec.ts"
+    ],
+    "regression_risks": [],
+    "uncovered_paths": [
+      "tests/api/tickets/ (теки немає)"
+    ]
+  },
+  "risks": [
+    {
+      "description": "Список показує старий статус після закриття",
+      "category": "integration",
+      "likelihood": "low",
+      "impact": "high"
+    },
+    {
+      "description": "Тестувальник може закрити квиток",
+      "category": "auth",
+      "likelihood": "low",
+      "impact": "high"
+    },
+    {
+      "description": "Сервіс дозволяє заборонений перехід статусу",
+      "category": "regression",
+      "likelihood": "low",
+      "impact": "medium"
+    }
+  ],
+  "scenario_matrix": [
+    {
+      "id": "E2E-01",
+      "covers_ac": [
+        "AC-1",
+        "AC-2",
+        "AC-3",
+        "AC-4",
+        "AC-5"
+      ],
+      "scenario": "Реєстрація, створення квитка, відкриття зі списку, Start work, Resolve, Close, список",
+      "type": "positive",
+      "level": "e2e-live",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "guest",
+        "admin"
+      ],
+      "rationale_for_level": "Критичний шлях; потрібні справжні сеанс і сервер; API не покаже, що людина може пройти його на сайті. Уже написаний.",
+      "destination": "tests/e2e/Admin/ticket-flow.spec.ts",
+      "expected_evidence": "Адмін у шапці; статус Open після створення; Closed на сторінці та в списку"
+    },
+    {
+      "id": "TK-01",
+      "covers_ac": [
+        "AC-2",
+        "AC-3"
+      ],
+      "scenario": "Створити квиток з projectId і title, далі GET",
+      "type": "positive",
+      "level": "api",
+      "technique": "use-case",
+      "priority": "must",
+      "profiles": [
+        "admin",
+        "tester"
+      ],
+      "rationale_for_level": "Контракт створення й читання видно у відповіді API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "201, status open, GET повертає те саме"
+    },
+    {
+      "id": "TR-01",
+      "covers_ac": [
+        "AC-4"
+      ],
+      "scenario": "6 дозволених переходів, кожен окремо, далі GET",
+      "type": "positive",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Правило сервера, браузер не потрібен.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "200, новий статус збережений"
+    },
+    {
+      "id": "TR-02",
+      "covers_ac": [
+        "AC-4"
+      ],
+      "scenario": "10 заборонених переходів, зокрема open → closed",
+      "type": "negative",
+      "level": "api",
+      "technique": "state-transition",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Правило сервера; сайт не пропонує таких кнопок.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "409 INVALID_TRANSITION, статус не змінився"
+    },
+    {
+      "id": "TR-03",
+      "covers_ac": [
+        "AC-4"
+      ],
+      "scenario": "Тестувальник закриває квиток зі статусу resolved",
+      "type": "negative",
+      "level": "api",
+      "technique": "decision-table",
+      "priority": "must",
+      "profiles": [
+        "tester"
+      ],
+      "rationale_for_level": "Відмінність за роллю перевіряється на API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "403 FORBIDDEN, статус resolved"
+    },
+    {
+      "id": "TK-08",
+      "covers_ac": [
+        "AC-5"
+      ],
+      "scenario": "Список із фільтрами projectId, status, priority",
+      "type": "positive",
+      "level": "api",
+      "technique": "equivalence-partitioning",
+      "priority": "must",
+      "profiles": [
+        "admin"
+      ],
+      "rationale_for_level": "Склад і статуси списку видно у відповіді API.",
+      "destination": "tests/api/tickets/",
+      "expected_evidence": "Лише потрібні квитки, total дорівнює їх кількості"
+    }
+  ],
+  "coverage_ladder": [
+    {
+      "ac_id": "AC-1",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в проєкті немає."
+        },
+        {
+          "level": "component",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в проєкті немає."
+        },
+        {
+          "level": "api",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/api/auth/register-password.spec.ts:21-26"
+        },
+        {
+          "level": "e2e-live",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/e2e/Admin/ticket-flow.spec.ts:16-17"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-2",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в проєкті немає."
+        },
+        {
+          "level": "component",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в проєкті немає."
+        },
+        {
+          "level": "api",
+          "status": "missing",
+          "owner": "qa",
+          "action": "TK-01"
+        },
+        {
+          "level": "e2e-live",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/e2e/Admin/ticket-flow.spec.ts:23; src/ui/pages/ticket.page.ts:68-71"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-3",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в проєкті немає."
+        },
+        {
+          "level": "component",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в проєкті немає."
+        },
+        {
+          "level": "api",
+          "status": "missing",
+          "owner": "qa",
+          "action": "TK-01"
+        },
+        {
+          "level": "e2e-live",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/e2e/Admin/ticket-flow.spec.ts:29-30; src/ui/pages/ticket.page.ts:68-71"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-4",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в проєкті немає."
+        },
+        {
+          "level": "component",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в проєкті немає."
+        },
+        {
+          "level": "api",
+          "status": "missing",
+          "owner": "qa",
+          "action": "TR-01, TR-02, TR-03"
+        },
+        {
+          "level": "e2e-live",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/e2e/Admin/ticket-flow.spec.ts:34-36; src/ui/pages/ticket.page.ts:62"
+        }
+      ]
+    },
+    {
+      "ac_id": "AC-5",
+      "ladder": [
+        {
+          "level": "unit",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в проєкті немає."
+        },
+        {
+          "level": "component",
+          "status": "not-applicable",
+          "owner": "dev",
+          "note": "Коду продукту в проєкті немає."
+        },
+        {
+          "level": "api",
+          "status": "missing",
+          "owner": "qa",
+          "action": "TK-08"
+        },
+        {
+          "level": "e2e-live",
+          "status": "covered",
+          "owner": "qa",
+          "evidence": "tests/e2e/Admin/ticket-flow.spec.ts:42; src/ui/pages/tickets.page.ts:51"
+        }
+      ]
+    }
+  ],
+  "test_budget": {
+    "qa_owned": {
+      "api": 5,
+      "e2e_live": 1
+    },
+    "delegated": {
+      "unit": 0,
+      "component": 0,
+      "mocked_e2e": 0
+    },
+    "e2e_live_limit": 2,
+    "within_limits": true,
+    "challenges_run": 1,
+    "demoted": [],
+    "justified_e2e": [
+      {
+        "scenario_id": "E2E-01",
+        "reason": "Головний шлях продукту, уже в наборі."
+      }
+    ],
+    "notes": "Трасування прогону 29.12.2026: після Close список знову запитує GET /tickets."
+  },
+  "coverage_summary": {
+    "ac_total": 5,
+    "ac_covered": 5,
+    "ac_uncovered": [],
+    "all_acs_have_must_test": true
+  },
+  "verdict": "ready_to_implement",
+  "verdict_rationale": "Вимоги зрозумілі; браузерний тест уже реалізований і пройшов 29.12.2026. API-тести квитків заплановані окремо."
+}

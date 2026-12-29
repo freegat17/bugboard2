@@ -1,7 +1,11 @@
 import type { Page } from '@playwright/test';
 import { NewTicketDialog } from './components/new-ticket-dialog.component';
 import { SiteHeader } from './components/site-header.component';
+import { LoginPage } from './pages/login.page';
+import { ProjectsPage } from './pages/projects.page';
 import { RegisterPage } from './pages/register.page';
+import { ReportsPage } from './pages/reports.page';
+import { TeamPage } from './pages/team.page';
 import { TicketPage } from './pages/ticket.page';
 import { TicketsPage } from './pages/tickets.page';
 
@@ -17,16 +21,32 @@ export class App {
 
   constructor(readonly page: Page) {}
 
+  get loginPage(): LoginPage {
+    return this.#member('loginPage', () => new LoginPage(this.page));
+  }
+
   get newTicketDialog(): NewTicketDialog {
     return this.#member('newTicketDialog', () => new NewTicketDialog(this.page));
+  }
+
+  get projectsPage(): ProjectsPage {
+    return this.#member('projectsPage', () => new ProjectsPage(this.page));
   }
 
   get registerPage(): RegisterPage {
     return this.#member('registerPage', () => new RegisterPage(this.page));
   }
 
+  get reportsPage(): ReportsPage {
+    return this.#member('reportsPage', () => new ReportsPage(this.page));
+  }
+
   get siteHeader(): SiteHeader {
     return this.#member('siteHeader', () => new SiteHeader(this.page));
+  }
+
+  get teamPage(): TeamPage {
+    return this.#member('teamPage', () => new TeamPage(this.page));
   }
 
   get ticketPage(): TicketPage {

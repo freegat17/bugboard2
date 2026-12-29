@@ -7,6 +7,7 @@ export const Tag = {
   auth: '@auth',
   users: '@users',
   projects: '@projects',
+  tickets: '@tickets',
   comments: '@comments',
   reports: '@reports',
   workspace: '@workspace',
