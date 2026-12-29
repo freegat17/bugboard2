@@ -13,8 +13,8 @@
   `POST /users`). State in `.auth/`, reused between runs.
 - Environment: public practice app, https://bugboard.xyz, for the API and the web app. Tests change
   only data in their own workspace; names carry the `qa-pw` prefix (`unique()`).
-- CI: GitHub Actions; manual button, push to any branch, pull request into `main`. Two jobs: `api`
-  (API and unit tests) and `e2e` (browser tests). On push and pull request only the jobs the changed files
+- CI: GitHub Actions; manual button, push to any branch. A pull request starts no run of its own (decided by
+  the user). Two jobs: `api` (API and unit tests) and `e2e` (browser tests). On push only the jobs the changed files
   can affect run (`scripts/ci-changes.mjs`; unknown files run both, `*.md` and test plans run none). When a browser test
   starts to use an API-only file, take it out of `API_ONLY` there. No secrets. `.auth/` is not kept in CI, so each run
   that includes setup registers a new workspace.

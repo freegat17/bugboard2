@@ -10,8 +10,6 @@ on:
         description: 'Tag or title filter. Empty runs all.'
         default: ''
   push:
-  pull_request:
-    branches: [main]
 
 env:
   # Addresses are not secrets: write them here, so a new repository runs without any setting.
@@ -20,7 +18,7 @@ env:
   INPUT_GREP: ${{ inputs.grep }}
 
 jobs:
-  # Looks at the changed files: a push or pull request starts only the jobs its changes can affect.
+  # Looks at the changed files: a push starts only the jobs its changes can affect.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
