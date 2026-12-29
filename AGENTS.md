@@ -115,7 +115,29 @@
 - Creating a ticket opens its page (`#/tickets/<id>`), not the list, with the toast `Ticket created`.
 - Status buttons: `Start work` (Open), `Resolve` and `Back to open` (In progress), `Close` and `Reopen` (Resolved), `Reopen` (Closed). No confirmation dialog.
 - Toasts stack: after several actions `role=status` matches more than one element.
-- Each run of `tests/e2e/tickets/` leaves 1 workspace.
+- A toast stays about 4 seconds: page objects match it by exact text and first wait for an older identical one to disappear.
+- Browser tests are split by role (decided by the user): admin scenarios in `tests/e2e/Admin/`, tester scenarios in `tests/e2e/Tester/`.
+- Each run of `tests/e2e/Admin/` leaves 9 workspaces.
+- Each run of `tests/e2e/Tester/` leaves 5 workspaces.
+- A tester sees the Team list only, with no form or buttons, and `Only an admin can add or remove members.`
+  Nobody can edit a user in the web app.
+- A tester sees the Projects form, but no `Delete` and no `Reset workspace` buttons.
+- Assigning a ticket: choose in `Assignee`, then `Save changes` (PATCH); toasts `Changes saved` stack.
+- Deleting a ticket: `Delete ticket` opens the `Confirmation` dialog, whose buttons are `Cancel` and `Delete ticket`;
+  then the list opens with the toast `Ticket deleted`.
+- Reports page: `Scope` options read `KEY · name`; the report is built in the background, `report-status` ends as `done`.
+- New ticket dialog: the `Project` options read `KEY · name`; the ticket key on screen is `KEY-<id>`.
+- Projects page: toasts `Project added`, `Project deleted`; `Delete` opens the `Confirmation` dialog with `Cancel`
+  and `Delete project`. The page also has `Reset workspace`: tests do not press it.
+- Team page: `Remove` opens the page's own `Confirmation` dialog (not a browser one) with `Cancel` and
+  `Remove member`; the toast is `Member removed`.
+- `twoTesters` gives two testers in `ownWorkspace`: `removed` and `kept`.
+- `twoAdmins` gives two more admins in `ownWorkspace`, next to its owner: `removed` and `kept`.
+- `adminApp` is the admin of `ownWorkspace`, signed in, in a browser of its own; `app` is a visitor.
+- `testerApp` is `ownTester` (a tester of `ownWorkspace`), signed in, in a browser of its own; `ownColleague` is one more tester there.
+- A tester test starts from `testerApp`; the tester's login through the form stays in `ticket-resolve.spec.ts`.
+- Team page: toast `Member added`; the button is named `Remove <name>`, the admin's own row has none;
+  find the role list with `getByRole('combobox', { name: 'Role' })`.
 - Shape of a test (`ticket` is an example of a fixture a domain adds; it does not exist yet):
 
 ```ts

@@ -2,10 +2,10 @@ import { Tag } from '@/config/tags';
 import { test, unique } from '@/fixtures';
 import { registration } from '@test-data/registration';
 
-// The whole path in one session. The only browser test: its `test.step` names show which part broke.
+// The whole path in one session: its `test.step` names show which part broke.
 test(
   'Admin registers, creates a ticket, closes it and sees it closed in the list',
-  { tag: [Tag.smoke, Tag.auth] },
+  { tag: [Tag.smoke, Tag.auth, Tag.tickets] },
   async ({ app }) => {
     const account = registration({ name: unique('admin') });
     const title = unique('ticket');

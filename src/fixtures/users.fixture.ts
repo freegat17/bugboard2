@@ -2,14 +2,18 @@ import type { APIResponse } from '@playwright/test';
 import { registration } from '@test-data/registration';
 import { newTester } from '@test-data/user';
 import { BaseClient } from '../api/base-client';
+import { unique } from '../utils/unique';
 import { type Body, clientFor, type Schemas, test as base } from './api.fixture';
 
 type Account = { id: number; email: string; password: string };
 type Login = { email: string; password: string };
+type NamedAccount = Account & { name: string };
 
 /** A new workspace of its own: its admin (the one who registered it) and a way to add users to it. */
 type OwnWorkspace = {
   owner: Schemas['User'];
+  /** The owner's token, for a browser session. */
+  token: string;
   admin: BaseClient;
   addUser: (fields?: Partial<Body<'/users', 'post'>>) => Promise<Account>;
   logIn: (account: Login) => Promise<BaseClient>;
@@ -26,8 +30,16 @@ type UsersFixtures = {
    */
   postUser: (data: unknown, client?: BaseClient) => Promise<APIResponse>;
   ownWorkspace: OwnWorkspace;
+  /** A tester in `ownWorkspace`, already logged in: `session` is what a browser needs. */
+  ownTester: NamedAccount & { session: Pick<Schemas['AuthResponse'], 'token' | 'user'> };
+  /** One more tester in `ownWorkspace`, next to `ownTester`. */
+  ownColleague: NamedAccount;
+  /** Two testers in `ownWorkspace`: one to remove and one that must stay. */
+  twoTesters: { removed: NamedAccount; kept: NamedAccount };
   /** A tester in `ownWorkspace` who reported a ticket, is its assignee and commented on it. */
   testerWithTicket: { testerId: number; ticketId: number; commentId: number };
+  /** Two more admins in `ownWorkspace`, next to its owner: one to remove and one that must stay. */
+  twoAdmins: { removed: NamedAccount; kept: NamedAccount };
 };
 
 async function expectStatus(response: APIResponse, status: number, what: string): Promise<void> {
@@ -87,6 +99,7 @@ export const test = base.extend<UsersFixtures>({
 
     await use({
       owner: user,
+      token,
       admin,
       addUser: (fields) => addAccount(admin, fields),
       logIn: async ({ email, password }) => {
@@ -96,6 +109,34 @@ export const test = base.extend<UsersFixtures>({
         return new BaseClient(request, body.token);
       },
     });
+  },
+  ownTester: async ({ request, ownWorkspace }, use) => {
+    const name = unique('tester');
+    const account = await ownWorkspace.addUser({ name });
+    const response = await clientFor(request).send('POST', '/auth/login', {
+      data: { email: account.email, password: account.password },
+    });
+    await expectStatus(response, 200, 'Logging in');
+    const { token, user }: Schemas['AuthResponse'] = await response.json();
+    await use({ ...account, name, session: { token, user } });
+  },
+  ownColleague: async ({ ownWorkspace }, use) => {
+    const name = unique('tester');
+    await use({ ...(await ownWorkspace.addUser({ name })), name });
+  },
+  twoTesters: async ({ ownWorkspace }, use) => {
+    const add = async (): Promise<NamedAccount> => {
+      const name = unique('tester');
+      return { ...(await ownWorkspace.addUser({ name })), name };
+    };
+    await use({ removed: await add(), kept: await add() });
+  },
+  twoAdmins: async ({ ownWorkspace }, use) => {
+    const add = async (): Promise<NamedAccount> => {
+      const name = unique('admin');
+      return { ...(await ownWorkspace.addUser({ name, role: 'admin' })), name };
+    };
+    await use({ removed: await add(), kept: await add() });
   },
   testerWithTicket: async ({ ownWorkspace }, use) => {
     const account = await ownWorkspace.addUser();
