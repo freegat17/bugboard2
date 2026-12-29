@@ -118,7 +118,7 @@
 - A toast stays about 4 seconds: page objects match it by exact text and first wait for an older identical one to disappear.
 - Browser tests are split by role (decided by the user): admin scenarios in `tests/e2e/Admin/`, tester scenarios in `tests/e2e/Tester/`.
 - Each run of `tests/e2e/Admin/` leaves 9 workspaces.
-- Each run of `tests/e2e/Tester/` leaves 5 workspaces.
+- Each run of `tests/e2e/Tester/` leaves 6 workspaces.
 - A tester sees the Team list only, with no form or buttons, and `Only an admin can add or remove members.`
   Nobody can edit a user in the web app.
 - A tester sees the Projects form, but no `Delete` and no `Reset workspace` buttons.
@@ -135,7 +135,7 @@
 - `twoAdmins` gives two more admins in `ownWorkspace`, next to its owner: `removed` and `kept`.
 - `adminApp` is the admin of `ownWorkspace`, signed in, in a browser of its own; `app` is a visitor.
 - `testerApp` is `ownTester` (a tester of `ownWorkspace`), signed in, in a browser of its own; `ownColleague` is one more tester there.
-- A tester test starts from `testerApp`; the tester's login through the form stays in `ticket-resolve.spec.ts`.
+- A tester test starts from `testerApp`; the tester's login through the form is in `tester-login.spec.ts` and `ticket-resolve.spec.ts`.
 - Team page: toast `Member added`; the button is named `Remove <name>`, the admin's own row has none;
   find the role list with `getByRole('combobox', { name: 'Role' })`.
 - Shape of a test (`ticket` is an example of a fixture a domain adds; it does not exist yet):
